@@ -436,3 +436,33 @@ const disasterTranslations = Object.freeze({
   "WITHLACOOCHEE FIRE COMPLEX": "Complexo de incêndios Withlacoochee",
   "WRAGG FIRE": "Incêndio Wragg"
 });
+
+
+// O navegador continua usando disasterTranslations; o backend usa o mesmo dicionário.
+// Busca sem acentos, indiferente a maiúsculas/minúsculas e a formas comuns do português.
+function normalizeTitleSearch(value) {
+  return String(value ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+    .replace(/\b(?:furacoes)\b/g, 'furacao')
+    .replace(/\b(?:inundacoes|enchentes?)\b/g, 'inundacao')
+    .replace(/\btufoes\b/g, 'tufao')
+    .replace(/\bincendios\b/g, 'incendio')
+    .replace(/\btempestades\b/g, 'tempestade')
+    .replace(/\btornados\b/g, 'tornado')
+    .replace(/\bterremotos\b/g, 'terremoto');
+}
+const titleSearchIndex = Object.entries(disasterTranslations).map(([original, translation]) => ({
+  original,
+  english: normalizeTitleSearch(original),
+  portuguese: normalizeTitleSearch(translation)
+}));
+function findMatchingOriginalTitles(search) {
+  const query = normalizeTitleSearch(search);
+  if (!query) return [];
+  return titleSearchIndex.filter(item => item.english.includes(query) || item.portuguese.includes(query))
+    .map(item => item.original);
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { disasterTranslations, normalizeTitleSearch, findMatchingOriginalTitles };
+}

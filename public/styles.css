@@ -29,3 +29,27 @@ body{background:var(--paper);color:var(--ink)}.sidebar{background:linear-gradien
 /* Legibilidade adicional dos elementos menores e enquadramento das fotografias. */
 .update-pill,.listing-top p{color:var(--secondary)}.listing-top{border-color:var(--stroke)}.filter-field input:focus,.filter-field select:focus{box-shadow:0 0 0 3px var(--soft)}.hero-card{background-position:center 91%}.about-highlight{background-position:center 58%}.pill-amber{background:#fff0de;color:#8b5b18}.pill-green{background:#e0f1e7;color:#237552}
 [data-theme="dark"] .pill-amber{background:#463c2d;color:#f3cb85}[data-theme="dark"] .pill-green{background:#1b453b;color:#9ce0bc}
+
+/* V3 — Identificação acadêmica, resumo do modelo e novas fotografias */
+.topbar-badge{max-width:340px;line-height:1.5;white-space:normal;letter-spacing:.045em;border-color:var(--stroke)}
+.topbar-right{min-width:0}
+.footprint-card p{color:var(--secondary)}
+.footprint-card>p strong{color:var(--blue)}
+.model-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 16px}
+.model-fact{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:13px 10px;background:var(--soft);border:1px solid var(--stroke);border-radius:10px;min-height:76px;min-width:0}
+.model-fact b{font-family:Manrope,'DM Sans',sans-serif;color:var(--ink);font-size:23px;font-weight:800;line-height:1;letter-spacing:-.045em}
+.model-fact b.model-engine{font-size:clamp(12px,1.1vw,16px);letter-spacing:-.04em;overflow-wrap:anywhere}
+.model-fact span{font-size:10.5px;font-weight:600;line-height:1.4;color:var(--secondary);overflow-wrap:anywhere}
+.model-photo{min-height:108px;position:relative;overflow:hidden;margin:0 0 16px;border-radius:11px;background:linear-gradient(0deg,rgba(8,26,42,.83),rgba(8,26,42,0) 65%),url('/imagens/sede-fema-3.webp') center 56%/cover no-repeat}
+.model-photo span{position:absolute;bottom:10px;left:12px;color:#fff;font-size:10px;font-weight:700;letter-spacing:.05em}
+.footprint-number{border-color:var(--stroke)}
+[data-theme="dark"] .footprint-number span,[data-theme="dark"] .footprint-number small{color:#fff}
+.section-photo{border-radius:14px;min-height:104px;padding:22px 24px;display:flex;align-items:center;margin-bottom:22px;color:#fff;background-color:#143450}
+.section-photo>div{display:flex;flex-direction:column;gap:8px;max-width:66%;position:relative}
+.section-photo strong{font-family:Manrope,'DM Sans',sans-serif;font-size:16px;line-height:1.35;letter-spacing:-.025em}
+.section-photo span{font-size:11.5px;line-height:1.5;color:#e3eef8}
+.section-photo-search{background:linear-gradient(90deg,rgba(10,32,53,.99),rgba(15,45,73,.96) 35%,rgba(15,45,73,.58) 67%,rgba(15,45,73,.08)),url('/imagens/sede-fema-4.webp') center 48%/cover no-repeat}
+.section-photo-reports{background:linear-gradient(90deg,rgba(10,32,53,.99),rgba(15,45,73,.97) 36%,rgba(15,45,73,.67) 69%,rgba(15,45,73,.12)),url('/imagens/sede-fema-5.webp') center 49%/cover no-repeat}
+@media(max-width:1090px){.topbar-badge{max-width:250px;font-size:8px}.topbar-right{gap:10px}.model-fact b.model-engine{font-size:16px}}
+@media(max-width:780px){.topbar{height:auto;min-height:64px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px;gap:8px}.topbar-right{display:contents}.topbar-badge{display:block;order:10;max-width:none;width:100%;font-size:9px;padding:7px 9px}.section-photo>div{max-width:85%}.section-photo{padding:18px;min-height:100px}.section-photo-search,.section-photo-reports{background-position:center}}
+@media(max-width:480px){.model-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.section-photo>div{max-width:100%}.section-photo-search{background-image:linear-gradient(90deg,rgba(10,32,53,.97),rgba(15,45,73,.75)),url('/imagens/sede-fema-4.webp')}.section-photo-reports{background-image:linear-gradient(90deg,rgba(10,32,53,.97),rgba(15,45,73,.75)),url('/imagens/sede-fema-5.webp')}}

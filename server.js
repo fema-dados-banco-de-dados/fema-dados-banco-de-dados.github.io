@@ -4,6 +4,7 @@ require('dotenv').config();
 const express = require('express');
 const path = require('node:path');
 const { Pool } = require('pg');
+const { findMatchingOriginalTitles } = require('./public/translations.js');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -106,7 +107,21 @@ app.get('/api/disasters', asyncHandler(async (req, res) => {
   const clauses = [];
   const params = [];
   const add = (value, sql) => { params.push(value); clauses.push(sql(params.length)); };
-  if (search) add(`%${search}%`, n => `(d.titulo ILIKE $${n} OR d.codigo_declaracao_fema ILIKE $${n} OR d.numero_desastre::text LIKE $${n})`);
+  // Pesquisa em todos os registros antes da contagem e da paginação.
+  // A lista de títulos originais vem do dicionário de tradução da interface.
+  // strpos trata o texto pesquisado literalmente (inclusive % e _).
+  if (search) {
+    const matchingTitles = findMatchingOriginalTitles(search);
+    params.push(search, matchingTitles);
+    const searchRef = params.length - 1;
+    const titleRef = params.length;
+    clauses.push(`(
+      strpos(lower(d.titulo), lower($${searchRef}::text)) > 0
+      OR strpos(lower(d.codigo_declaracao_fema), lower($${searchRef}::text)) > 0
+      OR strpos(d.numero_desastre::text, $${searchRef}::text) > 0
+      OR d.titulo = ANY($${titleRef}::text[])
+    )`);
+  }
   if (incident) add(incident, n => `i.tipo_incidente = $${n}`);
   if (declaration) add(declaration, n => `d.tipo_declaracao = $${n}`);
   if (state !== null) add(String(state).padStart(2, '0'), n => `EXISTS (

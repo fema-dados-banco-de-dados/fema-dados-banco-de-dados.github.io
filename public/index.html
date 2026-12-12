@@ -6,10 +6,10 @@
   <meta name="description" content="Dados FEMA — painel interativo com os dados do banco PostgreSQL tp_fema, desenvolvido para o Trabalho Prático de Banco de Dados.">
   <meta name="theme-color" content="#0d1930">
   <title>Dados FEMA | Painel de Desastres</title>
-  <link rel="stylesheet" href="/styles.css?v=2">
+  <link rel="stylesheet" href="/styles.css?v=3">
   <link rel="icon" href="/imagens/logo-fema.webp">
-  <script src="/translations.js?v=2" defer></script>
-  <script src="/app.js?v=2" defer></script>
+  <script src="/translations.js?v=3" defer></script>
+  <script src="/app.js?v=3" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -56,7 +56,7 @@
         <div class="topbar-right">
           <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false" aria-label="Ativar tema escuro"><span id="theme-icon" aria-hidden="true">☾</span> <span id="theme-label">Tema escuro</span></button>
           <span class="topbar-chip"><span class="chip-dot"></span>BANCO: <strong>tp_fema</strong></span>
-          <span class="topbar-badge">PROJETO ACADÊMICO</span>
+          <span class="topbar-badge">TRABALHO PRÁTICO - BANCO DE DADOS 1 - GRUPO: FERNANDO E PEDRO</span>
         </div>
       </header>
 
@@ -90,20 +90,31 @@
             <article class="surface-card chart-card"><div class="card-header"><div><div class="card-eyebrow">SÉRIE HISTÓRICA</div><h3>Declarações por ano</h3><p>Desastres com data de início cadastrada</p></div><span class="card-icon">⌁</span></div><div id="trend-chart" class="trend-chart"><div class="placeholder">Carregando histórico...</div></div><div class="chart-footnote">Fonte: <code>incidente.data_inicio</code> + <code>desastre</code></div></article>
           </div>
           <div class="overview-lower"><article class="surface-card recent-card"><div class="card-header"><div><div class="card-eyebrow">BASE DE DADOS</div><h3>Registros mais recentes</h3><p>Ordenados pela data de início do incidente</p></div><button class="text-link" id="see-all" type="button">Ver todos <span>→</span></button></div><div class="table-wrap"><table><thead><tr><th>Nº</th><th>DESASTRE</th><th>TIPO</th><th>DATA</th></tr></thead><tbody id="recent-body"><tr><td colspan="4" class="empty-cell">Carregando registros...</td></tr></tbody></table></div></article>
-          <article class="surface-card footprint-card"><div class="card-eyebrow">ESTRUTURA DO PROJETO</div><h3>Uma base, sete relações.</h3><p>Os dados exibidos não vêm diretamente do CSV original. São consultados do banco relacional <strong>tp_fema</strong>, modelado por nós.</p><div class="footprint-number"><span id="total-records">—</span><small>REGISTROS SOMADOS</small></div><button type="button" id="show-schema" class="outline-link">Conhecer o modelo <span>→</span></button></article></div>
+          <article class="surface-card footprint-card"><div class="card-eyebrow">ESTRUTURA DO PROJETO</div><h3>Uma base, sete relações.</h3><p>Os dados exibidos não vêm diretamente do CSV original. São consultados do banco relacional <strong>tp_fema</strong>, modelado por nós.</p><div class="model-summary" aria-label="Resumo do modelo relacional">
+              <div class="model-fact"><b>5</b><span>Entidades principais</span></div>
+              <div class="model-fact"><b>7</b><span>Tabelas relacionais</span></div>
+              <div class="model-fact"><b>7</b><span>Chaves estrangeiras</span></div>
+              <div class="model-fact"><b>2</b><span>Relacionamentos N:N</span></div>
+              <div class="model-fact"><b>3FN</b><span>Normalização do modelo</span></div>
+              <div class="model-fact"><b class="model-engine">PostgreSQL</b><span>SGBD utilizado</span></div>
+            </div>
+            <div class="model-photo" role="img" aria-label="Fachada da sede da FEMA"><span>Base de dados · FEMA</span></div>
+            <div class="footprint-number"><span id="total-records">—</span><small>REGISTROS SOMADOS</small></div><button type="button" id="show-schema" class="outline-link">Conhecer o modelo <span>→</span></button></article></div>
         </section>
 
         <!-- EXPLORADOR -->
         <section id="section-disasters" class="view-section" hidden aria-labelledby="disasters-title">
           <div class="section-pretitle"><span class="pretitle-line"></span> PESQUISA AVANÇADA</div>
           <div class="welcome-row"><div><h1 id="disasters-title">Explorar desastres<span class="heading-period">.</span></h1><p class="page-description">Faça consultas no banco utilizando filtros, sem precisar escrever SQL.</p></div><div class="page-action"><button type="button" class="btn btn-outline" id="export-disasters">↓ Exportar CSV</button></div></div>
-          <div class="surface-card filter-card"><div class="filter-head"><h2>Filtros de pesquisa</h2><button type="button" id="clear-filters" class="text-link">Limpar filtros ↺</button></div><form id="filter-form" class="filter-grid"><label class="filter-field filter-search">Pesquisar por título ou número<span class="input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 5 5"/></svg><input type="search" name="search" id="filter-search" placeholder="Ex.: HURRICANE, 1200..." maxlength="100" autocomplete="off"></span></label><label class="filter-field">Tipo de incidente<select name="incident" id="filter-incident"><option value="">Todos os tipos</option></select></label><label class="filter-field">Estado<select name="state" id="filter-state"><option value="">Todos os estados</option></select></label><label class="filter-field">Declaração<select name="declaration" id="filter-declaration"><option value="">Todas</option><option value="DR">DR — Grande desastre</option><option value="EM">EM — Emergência</option><option value="FM">FM — Incêndio</option></select></label><label class="filter-field">Ano inicial<input type="number" name="from" id="filter-from" min="1953" value="1953" max="2100" placeholder="Ex.: 1953"></label><label class="filter-field">Ano final<input type="number" name="to" id="filter-to" min="1953" max="2100" placeholder="Ex.: 2020"></label><button type="submit" class="btn btn-primary filter-submit">Aplicar filtros <span>→</span></button></form></div>
-          <p class="translation-note">Os títulos originais em inglês são acompanhados de traduções em português. A busca por título utiliza o texto original cadastrado no banco.</p>
+          <div class="section-photo section-photo-search"><div><strong>Encontre desastres registrados na nossa base.</strong><span>Pesquise em português ou inglês e combine os filtros para refinar os resultados.</span></div></div>
+          <div class="surface-card filter-card"><div class="filter-head"><h2>Filtros de pesquisa</h2><button type="button" id="clear-filters" class="text-link">Limpar filtros ↺</button></div><form id="filter-form" class="filter-grid"><label class="filter-field filter-search">Pesquisar por título (PT/EN) ou número<span class="input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 5 5"/></svg><input type="search" name="search" id="filter-search" placeholder="Ex.: Furacão, Hurricane, 1200..." maxlength="100" autocomplete="off"></span></label><label class="filter-field">Tipo de incidente<select name="incident" id="filter-incident"><option value="">Todos os tipos</option></select></label><label class="filter-field">Estado<select name="state" id="filter-state"><option value="">Todos os estados</option></select></label><label class="filter-field">Declaração<select name="declaration" id="filter-declaration"><option value="">Todas</option><option value="DR">DR — Grande desastre</option><option value="EM">EM — Emergência</option><option value="FM">FM — Incêndio</option></select></label><label class="filter-field">Ano inicial<input type="number" name="from" id="filter-from" min="1953" value="1953" max="2100" placeholder="Ex.: 1953"></label><label class="filter-field">Ano final<input type="number" name="to" id="filter-to" min="1953" max="2100" placeholder="Ex.: 2020"></label><button type="submit" class="btn btn-primary filter-submit">Aplicar filtros <span>→</span></button></form></div>
+          <p class="translation-note">Pesquise os títulos em inglês ou em português, com ou sem acentos. A busca utiliza os títulos originais e as traduções cadastradas na aplicação, mantendo os dados do PostgreSQL intactos.</p>
           <div class="surface-card listing-card"><div class="listing-top"><div><h2>Resultados da consulta</h2><p><span id="result-total">—</span> desastres encontrados no banco</p></div><span class="sql-badge">SELECT · JOIN · WHERE</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Nº</th><th>TÍTULO DO DESASTRE</th><th>INCIDENTE</th><th>DECLARAÇÃO</th><th>INÍCIO</th><th>ÁREAS</th><th></th></tr></thead><tbody id="disasters-body"><tr><td colspan="7" class="empty-cell">Carregando registros...</td></tr></tbody></table></div><div class="listing-footer"><span id="pagination-label">Página —</span><div class="pagination"><button type="button" id="prev-page" class="page-button" disabled aria-label="Página anterior">←</button><span id="page-counter">— / —</span><button type="button" id="next-page" class="page-button" disabled aria-label="Próxima página">→</button></div></div></div>
         </section>
 
         <!-- RELATÓRIOS -->
         <section id="section-reports" class="view-section" hidden aria-labelledby="reports-title"><div class="section-pretitle"><span class="pretitle-line"></span> ANÁLISE DE DADOS · CONSULTAS SQL</div><div class="welcome-row"><div><h1 id="reports-title">Relatórios analíticos<span class="heading-period">.</span></h1><p class="page-description">Três visões consolidadas, calculadas diretamente pelas junções e agregações SQL.</p></div><button type="button" class="btn btn-outline" id="export-report">↓ Exportar CSV</button></div>
+          <div class="section-photo section-photo-reports"><div><strong>Dos registros aos relatórios.</strong><span>Explore a distribuição dos desastres, os períodos e os programas de assistência.</span></div></div>
           <div class="report-tabs" role="tablist" aria-label="Tipos de relatórios"><button type="button" class="report-tab active" data-report="states" role="tab" aria-selected="true">01 · Estados mais afetados</button><button type="button" class="report-tab" data-report="years" role="tab" aria-selected="false">02 · Evolução anual</button><button type="button" class="report-tab" data-report="assistance" role="tab" aria-selected="false">03 · Assistências</button></div>
           <article class="surface-card report-panel"><div class="report-header"><div><span class="card-eyebrow" id="report-eyebrow">RELATÓRIO 01 · RANKING</span><h2 id="report-title">Estados com mais desastres</h2><p id="report-description">Estados com mais declarações distintas associadas às suas áreas.</p></div><div class="report-icon">≋</div></div><div id="report-visual" class="report-visual"><div class="placeholder">Carregando relatório...</div></div><div class="report-table-heading"><h3>Resultado da consulta</h3><span>LIMIT 10</span></div><div class="table-wrap"><table id="report-table"><thead id="report-thead"></thead><tbody id="report-tbody"></tbody></table></div></article>
           <div class="insight-note"><span>ⓘ</span> Estes relatórios usam os dados já tratados do banco <strong>tp_fema</strong>. Os relatórios resumem os dados da nossa amostra.</div>
