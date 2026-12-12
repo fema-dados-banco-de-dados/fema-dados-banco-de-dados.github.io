@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Atlas FEMA — painel interativo com os dados do banco PostgreSQL tp_fema, desenvolvido para o Trabalho Prático de Banco de Dados.">
+  <meta name="theme-color" content="#0d1930">
+  <title>FEMA Atlas | Painel de Desastres</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#visao-geral" data-nav="overview" aria-label="FEMA Atlas, ir para visão geral">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="29" height="29" viewBox="0 0 32 32" fill="none"><path d="M16 2 29 9v14l-13 7L3 23V9L16 2Z" stroke="currentColor" stroke-width="2"/><path d="M16 7v18M7 12l9 5 9-5M7 21l9-5 9 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </span>
+        <span><strong>FEMA<span class="brand-accent">ATLAS</span></strong><small>DATA INTELLIGENCE</small></span>
+      </a>
+
+      <div class="workspace-tag"><span class="workspace-dot"></span> TRABALHO PRÁTICO <span class="workspace-number">01</span></div>
+      <div class="nav-label">MENU PRINCIPAL</div>
+      <nav class="navigation" aria-label="Menu principal">
+        <button class="nav-item active" data-section="overview" type="button" aria-current="page">
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg></span>
+          Visão geral<span class="nav-arrow">›</span>
+        </button>
+        <button class="nav-item" data-section="disasters" type="button">
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>
+          Explorar desastres<span class="nav-arrow">›</span>
+        </button>
+        <button class="nav-item" data-section="reports" type="button">
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V4m5 15v-7m5 7V7"/><path d="M2 21h20"/></svg></span>
+          Relatórios SQL<span class="nav-arrow">›</span>
+        </button>
+        <button class="nav-item" data-section="about" type="button">
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 10 9 5 9-5M3 18l9 5 9-5"/></svg></span>
+          Sobre o projeto<span class="nav-arrow">›</span>
+        </button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-card">
+        <div class="sidebar-card-icon">↗</div>
+        <strong>Dados reais, consultas reais.</strong>
+        <p>As visualizações utilizam as 7 tabelas do banco PostgreSQL da equipe.</p>
+        <span class="tiny-label">POSTGRESQL · SQL · WEB</span>
+      </div>
+      <div class="sidebar-bottom"><span class="connection-light" id="sidebar-led"></span><span id="sidebar-status">Verificando banco...</span></div>
+    </aside>
+
+    <main class="main-area" id="main">
+      <header class="topbar">
+        <button class="mobile-menu icon-button" type="button" id="menu-toggle" aria-label="Abrir menu">☰</button>
+        <div class="breadcrumb"><span>PAINEL DE DADOS</span><span class="breadcrumb-separator">/</span><strong id="breadcrumb-current">Visão geral</strong></div>
+        <div class="topbar-right">
+          <span class="topbar-chip"><span class="chip-dot"></span>BANCO: <strong>tp_fema</strong></span>
+          <span class="topbar-badge">PROJETO ACADÊMICO</span>
+        </div>
+      </header>
+
+      <div class="main-content">
+        <div class="error-banner" id="error-banner" role="alert" hidden>
+          <div><strong>Conexão indisponível</strong><p id="error-message">Não foi possível acessar o banco.</p></div>
+          <button type="button" id="retry-button" class="btn btn-small btn-light">Tentar novamente</button>
+        </div>
+
+        <!-- VISÃO GERAL -->
+        <section id="section-overview" class="view-section" aria-labelledby="overview-title">
+          <div class="section-pretitle"><span class="pretitle-line"></span> INTELIGÊNCIA DE DADOS · FEMA</div>
+          <div class="welcome-row"><div><h1 id="overview-title">Panorama de desastres<span class="heading-period">.</span></h1><p class="page-description">Uma visão sobre declarações de desastres e incidentes, diretamente do nosso banco de dados.</p></div><div class="update-pill"><span class="live-symbol"></span><span id="update-label">Aguardando conexão</span></div></div>
+
+          <div class="hero-card">
+            <div class="hero-decoration hero-decoration-one"></div><div class="hero-decoration hero-decoration-two"></div>
+            <div class="hero-content"><span class="hero-eyebrow"><span></span> EXPLORAÇÃO DE DADOS</span><h2>Dados que contam<br><em>histórias reais.</em></h2><p>Explore padrões de ocorrência, regiões afetadas e programas de assistência por meio de consultas SQL ao PostgreSQL.</p><button class="hero-button" id="hero-explore" type="button">Explorar registros <span>↗</span></button></div>
+            <div class="hero-visual" aria-hidden="true"><div class="orbit orbit-1"></div><div class="orbit orbit-2"></div><div class="orbit orbit-3"></div><div class="orb-center"><svg viewBox="0 0 64 64" fill="none"><path d="M32 5c11 9 19 11 19 25 0 13-8 24-19 29C21 54 13 43 13 30 13 16 21 14 32 5Z" stroke="white" stroke-width="1.5"/><path d="M18 30h28M32 7v50M20 18l24 24M44 18 20 42" stroke="white" stroke-opacity=".6" stroke-width="1.5"/></svg></div><div class="orbit-point point-a"></div><div class="orbit-point point-b"></div><div class="orbit-point point-c"></div></div>
+          </div>
+
+          <div class="block-heading"><div><h2>Indicadores principais</h2><p>Totais apurados em tempo real nas tabelas do banco.</p></div><span class="subtle-tag">VISÃO CONSOLIDADA</span></div>
+          <div class="stats-grid" id="stats-grid" aria-live="polite">
+            <article class="stat-card"><div class="stat-top"><span>DESASTRES</span><span class="stat-symbol symbol-blue">↗</span></div><div class="stat-value" data-stat="desastres">—</div><div class="stat-caption"><span class="stat-small-dot"></span> Declarações cadastradas</div></article>
+            <article class="stat-card"><div class="stat-top"><span>INCIDENTES</span><span class="stat-symbol symbol-purple">◎</span></div><div class="stat-value" data-stat="incidentes">—</div><div class="stat-caption"><span class="stat-small-dot purple-dot"></span> Eventos registrados</div></article>
+            <article class="stat-card"><div class="stat-top"><span>LOCALIZAÇÕES</span><span class="stat-symbol symbol-orange">◇</span></div><div class="stat-value" data-stat="localizacoes">—</div><div class="stat-caption"><span class="stat-small-dot orange-dot"></span> Áreas identificadas</div></article>
+            <article class="stat-card"><div class="stat-top"><span>ÁREAS AFETADAS</span><span class="stat-symbol symbol-green">⌁</span></div><div class="stat-value" data-stat="areas_afetadas">—</div><div class="stat-caption"><span class="stat-small-dot green-dot"></span> Associações desastre × local</div></article>
+          </div>
+
+          <div class="charts-grid">
+            <article class="surface-card chart-card"><div class="card-header"><div><div class="card-eyebrow">DISTRIBUIÇÃO</div><h3>Tipos de incidentes</h3><p>Declarações de desastre por categoria</p></div><span class="card-icon">◫</span></div><div id="type-chart" class="bar-chart"><div class="placeholder">Carregando distribuição...</div></div><div class="chart-footnote">Fonte: junção de <code>desastre</code> e <code>incidente</code></div></article>
+            <article class="surface-card chart-card"><div class="card-header"><div><div class="card-eyebrow">SÉRIE HISTÓRICA</div><h3>Ocorrências por ano</h3><p>Desastres com data de início cadastrada</p></div><span class="card-icon">⌁</span></div><div id="trend-chart" class="trend-chart"><div class="placeholder">Carregando histórico...</div></div><div class="chart-footnote">Fonte: <code>incidente.data_inicio</code> + <code>desastre</code></div></article>
+          </div>
+          <div class="overview-lower"><article class="surface-card recent-card"><div class="card-header"><div><div class="card-eyebrow">BASE DE DADOS</div><h3>Registros mais recentes</h3><p>Ordenados pela data de início do incidente</p></div><button class="text-link" id="see-all" type="button">Ver todos <span>→</span></button></div><div class="table-wrap"><table><thead><tr><th>Nº</th><th>DESASTRE</th><th>TIPO</th><th>DATA</th></tr></thead><tbody id="recent-body"><tr><td colspan="4" class="empty-cell">Carregando registros...</td></tr></tbody></table></div></article>
+          <article class="surface-card footprint-card"><div class="card-eyebrow">ESTRUTURA DO PROJETO</div><h3>Uma base, sete relações.</h3><p>Os dados exibidos não vêm diretamente do CSV original. São consultados do banco relacional <strong>tp_fema</strong>, modelado pela equipe.</p><div class="footprint-number"><span id="total-records">—</span><small>REGISTROS SOMADOS</small></div><button type="button" id="show-schema" class="outline-link">Conhecer o modelo <span>→</span></button></article></div>
+        </section>
+
+        <!-- EXPLORADOR -->
+        <section id="section-disasters" class="view-section" hidden aria-labelledby="disasters-title">
+          <div class="section-pretitle"><span class="pretitle-line"></span> PESQUISA AVANÇADA</div>
+          <div class="welcome-row"><div><h1 id="disasters-title">Explorar desastres<span class="heading-period">.</span></h1><p class="page-description">Faça consultas no banco utilizando filtros, sem precisar escrever SQL.</p></div><div class="page-action"><button type="button" class="btn btn-outline" id="export-disasters">↓ Exportar CSV</button></div></div>
+          <div class="surface-card filter-card"><div class="filter-head"><h2>Filtros de pesquisa</h2><button type="button" id="clear-filters" class="text-link">Limpar filtros ↺</button></div><form id="filter-form" class="filter-grid"><label class="filter-field filter-search">Pesquisar por título ou número<span class="input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 5 5"/></svg><input type="search" name="search" id="filter-search" placeholder="Ex.: Hurricane, 1200..." maxlength="100" autocomplete="off"></span></label><label class="filter-field">Tipo de incidente<select name="incident" id="filter-incident"><option value="">Todos os tipos</option></select></label><label class="filter-field">Estado<select name="state" id="filter-state"><option value="">Todos os estados</option></select></label><label class="filter-field">Declaração<select name="declaration" id="filter-declaration"><option value="">Todas</option><option value="DR">DR — Grande desastre</option><option value="EM">EM — Emergência</option><option value="FM">FM — Incêndio</option></select></label><label class="filter-field">Ano inicial<input type="number" name="from" id="filter-from" min="1900" max="2100" placeholder="Ex.: 1953"></label><label class="filter-field">Ano final<input type="number" name="to" id="filter-to" min="1900" max="2100" placeholder="Ex.: 2020"></label><button type="submit" class="btn btn-primary filter-submit">Aplicar filtros <span>→</span></button></form></div>
+          <div class="surface-card listing-card"><div class="listing-top"><div><h2>Resultados da consulta</h2><p><span id="result-total">—</span> desastres encontrados no banco</p></div><span class="sql-badge">SELECT · JOIN · WHERE</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Nº</th><th>TÍTULO DO DESASTRE</th><th>INCIDENTE</th><th>DECLARAÇÃO</th><th>INÍCIO</th><th>ÁREAS</th><th></th></tr></thead><tbody id="disasters-body"><tr><td colspan="7" class="empty-cell">Carregando registros...</td></tr></tbody></table></div><div class="listing-footer"><span id="pagination-label">Página —</span><div class="pagination"><button type="button" id="prev-page" class="page-button" disabled aria-label="Página anterior">←</button><span id="page-counter">— / —</span><button type="button" id="next-page" class="page-button" disabled aria-label="Próxima página">→</button></div></div></div>
+        </section>
+
+        <!-- RELATÓRIOS -->
+        <section id="section-reports" class="view-section" hidden aria-labelledby="reports-title"><div class="section-pretitle"><span class="pretitle-line"></span> INSIGHTS · CONSULTAS SQL</div><div class="welcome-row"><div><h1 id="reports-title">Relatórios analíticos<span class="heading-period">.</span></h1><p class="page-description">Três visões consolidadas, calculadas diretamente pelas junções e agregações SQL.</p></div><button type="button" class="btn btn-outline" id="export-report">↓ Exportar CSV</button></div>
+          <div class="report-tabs" role="tablist" aria-label="Tipos de relatórios"><button type="button" class="report-tab active" data-report="states" role="tab" aria-selected="true">01 · Estados mais afetados</button><button type="button" class="report-tab" data-report="years" role="tab" aria-selected="false">02 · Evolução anual</button><button type="button" class="report-tab" data-report="assistance" role="tab" aria-selected="false">03 · Assistências</button></div>
+          <article class="surface-card report-panel"><div class="report-header"><div><span class="card-eyebrow" id="report-eyebrow">RELATÓRIO 01 · RANKING</span><h2 id="report-title">Estados com mais desastres</h2><p id="report-description">Estados com mais declarações distintas associadas às suas áreas.</p></div><div class="report-icon">≋</div></div><div id="report-visual" class="report-visual"><div class="placeholder">Carregando relatório...</div></div><div class="report-table-heading"><h3>Resultado da consulta</h3><span>LIMIT 10</span></div><div class="table-wrap"><table id="report-table"><thead id="report-thead"></thead><tbody id="report-tbody"></tbody></table></div></article>
+          <div class="insight-note"><span>ⓘ</span> Estes relatórios usam os dados já tratados do banco <strong>tp_fema</strong>. As consultas finais da dupla podem ser integradas aqui sem alterar o layout.</div>
+        </section>
+
+        <!-- SOBRE -->
+        <section id="section-about" class="view-section" hidden aria-labelledby="about-title"><div class="section-pretitle"><span class="pretitle-line"></span> ARQUITETURA · BANCO DE DADOS</div><div class="welcome-row"><div><h1 id="about-title">Por trás dos dados<span class="heading-period">.</span></h1><p class="page-description">Uma interface construída para valorizar a modelagem relacional e a execução de SQL.</p></div></div>
+          <div class="about-highlight"><span>PROJETO ACADÊMICO</span><h2>O site não usa o CSV original da FEMA.</h2><p>Todos os números, gráficos e tabelas vêm do banco <strong>tp_fema</strong>, criado pela dupla no PostgreSQL com cinco entidades e duas tabelas associativas. A amostra atual contém os registros que vocês importaram.</p></div>
+          <div class="about-heading"><h2>Como a aplicação funciona</h2><p>O navegador nunca acessa diretamente as credenciais do banco.</p></div><div class="architecture"><div class="architecture-block"><div class="arch-bubble arch-browser">HTML</div><strong>Interface web</strong><small>HTML · CSS · JS</small><p>Filtros, tabelas e gráficos interativos</p></div><div class="arch-connector"><span>HTTP / JSON</span><div>↔</div></div><div class="architecture-block"><div class="arch-bubble arch-server">API</div><strong>Servidor Node.js</strong><small>Express</small><p>Recebe filtros e executa SQL parametrizado</p></div><div class="arch-connector"><span>SQL</span><div>↔</div></div><div class="architecture-block"><div class="arch-bubble arch-db">DB</div><strong>Banco da equipe</strong><small>PostgreSQL · tp_fema</small><p>7 tabelas, chaves primárias e estrangeiras</p></div></div>
+          <div class="about-heading"><h2>Estrutura relacional</h2><p>Tabelas utilizadas nas consultas e seus relacionamentos.</p></div><div class="schema-grid"><div class="schema-card"><strong>estado</strong><span>PK id_estado</span><small>Estado → Condado (1:N)</small></div><div class="schema-card"><strong>condado</strong><span>PK id_condado</span><small>FK id_estado</small></div><div class="schema-card"><strong>localizacao</strong><span>PK codigo_lugar</span><small>FK id_condado</small></div><div class="schema-card"><strong>incidente</strong><span>PK id_incidente</span><small>Incidente → Desastre (1:N)</small></div><div class="schema-card"><strong>desastre</strong><span>PK numero_desastre</span><small>FK id_incidente</small></div><div class="schema-card"><strong>desastre_afetou_lugar</strong><span>PK (numero_desastre, codigo_lugar)</span><small>2 chaves estrangeiras · N:N</small></div><div class="schema-card"><strong>incidente_ocorre_local</strong><span>PK (id_incidente, codigo_lugar)</span><small>2 chaves estrangeiras · N:N</small></div></div>
+          <div class="method-note"><strong>Nota sobre os dados</strong><p>O identificador <code>codigo_lugar</code> combina código do estado e código original do local. Esse formato foi criado durante a preparação dos dados para evitar repetições entre estados diferentes. Os registros apresentados são exclusivamente os que estão cadastrados no PostgreSQL da equipe.</p></div>
+        </section>
+      </div>
+      <footer class="footer"><span>FEMA ATLAS <span class="footer-sep">/</span> TRABALHO PRÁTICO DE BANCO DE DADOS</span><span>HTML · CSS · JAVASCRIPT · POSTGRESQL</span></footer>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="detail-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+      <div class="modal-top"><div><span class="card-eyebrow">REGISTRO · DESASTRE</span><h2 id="modal-title">Detalhes do desastre</h2></div><button type="button" id="close-detail" class="modal-close" aria-label="Fechar detalhes">×</button></div>
+      <div id="modal-content" class="modal-content">Carregando detalhes...</div>
+    </div>
+  </div>
+</body>
+</html>
