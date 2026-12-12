@@ -53,3 +53,20 @@ body{background:var(--paper);color:var(--ink)}.sidebar{background:linear-gradien
 @media(max-width:1090px){.topbar-badge{max-width:250px;font-size:8px}.topbar-right{gap:10px}.model-fact b.model-engine{font-size:16px}}
 @media(max-width:780px){.topbar{height:auto;min-height:64px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px;gap:8px}.topbar-right{display:contents}.topbar-badge{display:block;order:10;max-width:none;width:100%;font-size:9px;padding:7px 9px}.section-photo>div{max-width:85%}.section-photo{padding:18px;min-height:100px}.section-photo-search,.section-photo-reports{background-position:center}}
 @media(max-width:480px){.model-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.section-photo>div{max-width:100%}.section-photo-search{background-image:linear-gradient(90deg,rgba(10,32,53,.97),rgba(15,45,73,.75)),url('/imagens/sede-fema-4.webp')}.section-photo-reports{background-image:linear-gradient(90deg,rgba(10,32,53,.97),rgba(15,45,73,.75)),url('/imagens/sede-fema-5.webp')}}
+
+
+/* V4 — identidade visual dos incidentes e identificação acadêmica em duas linhas. */
+.topbar-badge{display:flex;flex-direction:column;gap:2px;flex-shrink:0;max-width:none;width:max-content;line-height:1.5}
+.topbar-badge>span{display:block;white-space:nowrap}
+.incident-fill,.incident-pill{--incident-color:var(--incident-light,#737781)}
+[data-theme="dark"] .incident-fill,[data-theme="dark"] .incident-pill{--incident-color:var(--incident-dark,#B8BAC6)}
+.bar-row .bar-fill.incident-fill,.report-vis-fill.incident-fill,
+[data-theme="dark"] .bar-row .bar-fill.incident-fill{background:var(--incident-color)}
+.incident-fill{transform-origin:left center;animation:incident-fill-in .55s cubic-bezier(.2,.75,.3,1) both}
+@keyframes incident-fill-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.type-pill.incident-pill{display:inline-flex;align-items:center;gap:6px;color:var(--ink);background:var(--soft);border:1px solid var(--stroke);white-space:normal;line-height:1.4;max-width:100%}
+.incident-dot{width:8px;height:8px;border-radius:50%;background:var(--incident-color);flex:0 0 8px}
+.reference-links{gap:10px 15px;align-items:center}
+@media(max-width:1200px){.topbar{height:auto;min-height:76px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}.topbar-right{flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:780px){.topbar-badge{width:100%;max-width:none}.topbar-badge>span{white-space:normal}.topbar-right{display:contents}}
+@media(prefers-reduced-motion:reduce){.incident-fill{animation:none}}

@@ -11,6 +11,15 @@ const esc = value => String(value ?? '—').replace(/[&<>"']/g, c => ({ '&':'&am
 const plain = v => (v === null || v === undefined || v === '') ? 'Não informado' : String(v);
 const incidentTranslations = Object.freeze({"Biological":"Biológico","Coastal Storm":"Tempestade costeira","Dam/Levee Break":"Rompimento de barragem ou dique","Drought":"Seca","Earthquake":"Terremoto","Fire":"Incêndio","Fishing Losses":"Perdas na pesca","Flood":"Inundação","Freezing":"Congelamento","Hurricane":"Furacão","Mud/Landslide":"Deslizamento de lama ou terra","Other":"Outro","Severe Ice Storm":"Tempestade severa de gelo","Severe Storm":"Tempestade severa","Snowstorm":"Tempestade de neve","Straight-Line Winds":"Ventos em linha reta","Terrorist":"Terrorismo","Tornado":"Tornado","Tropical Depression":"Depressão tropical","Tropical Storm":"Tempestade tropical","Typhoon":"Tufão","Volcanic Eruption":"Erupção vulcânica","Winter Storm":"Tempestade de inverno"});
 const incidentPT = value => Object.hasOwn(incidentTranslations, value) ? incidentTranslations[value] : plain(value);
+// Identidade visual estável de cada tipo de incidente; nenhuma alteração no banco.
+const incidentColors = Object.freeze({"Severe Storm":["#8055B5","#B998E9"],"Flood":["#3276C4","#70ADF2"],"Hurricane":["#C33D4B","#F17D89"],"Fire":["#E67E22","#F7AC60"],"Biological":["#32966D","#6DCEA0"],"Snowstorm":["#B0BEC5","#D4E0E5"],"Severe Ice Storm":["#65B9D6","#95DDF0"],"Coastal Storm":["#167C91","#60C7D5"],"Dam/Levee Break":["#536C94","#96B1DB"],"Drought":["#B28A2A","#E5C46B"],"Earthquake":["#805B46","#CFA487"],"Fishing Losses":["#34877D","#75D3C7"],"Freezing":["#8296BD","#B4C6ED"],"Mud/Landslide":["#966D43","#D4AA79"],"Other":["#737781","#B8BAC6"],"Straight-Line Winds":["#9B5D91","#D69BCB"],"Terrorist":["#713F4B","#B98493"],"Tornado":["#574B9C","#A497E8"],"Tropical Depression":["#4F859F","#92C3D9"],"Tropical Storm":["#168DAB","#62D2ED"],"Typhoon":["#A34E78","#E38DB8"],"Volcanic Eruption":["#BD5226","#F2916B"],"Winter Storm":["#6476A8","#A2B4E9"]});
+function incidentStyle(value) {
+  const colors = Object.hasOwn(incidentColors, value) ? incidentColors[value] : ["#737781", "#B8BAC6"];
+  return `--incident-light:${colors[0]};--incident-dark:${colors[1]};`;
+}
+function incidentBadge(value) {
+  return `<span class="type-pill incident-pill" style="${incidentStyle(value)}"><span class="incident-dot" aria-hidden="true"></span>${esc(incidentPT(value))}</span>`;
+}
 function translatedTitle(value) {
   const original = plain(value);
   if (typeof value !== 'string') return original;
@@ -94,7 +103,7 @@ function makeBars(container, data, maxRows = 7) {
   const max = Math.max(...data.map(row => Number(row.total || 0)), 1);
   data.slice(0, maxRows).forEach(row => {
     const item = document.createElement('div'); item.className = 'bar-row';
-    item.innerHTML = `<div class="bar-label" title="${esc(incidentPT(row.tipo))}">${esc(incidentPT(row.tipo))}</div><div class="bar-rail"><div class="bar-fill" style="width:${Math.max(0,Math.min(100,100 * Number(row.total || 0) / max)).toFixed(2)}%"></div></div><div class="bar-number">${formatInt(row.total)}</div>`;
+    item.innerHTML = `<div class="bar-label" title="${esc(incidentPT(row.tipo))}">${esc(incidentPT(row.tipo))}</div><div class="bar-rail"><div class="bar-fill incident-fill" style="${incidentStyle(row.tipo)}width:${Math.max(0,Math.min(100,100 * Number(row.total || 0) / max)).toFixed(2)}%"></div></div><div class="bar-number">${formatInt(row.total)}</div>`;
     container.append(item);
   });
 }
@@ -137,7 +146,7 @@ async function loadOverview() {
   $('#total-records').textContent = formatInt(Object.values(response.stats).reduce((acc,v)=>acc+Number(v||0),0));
   makeBars($('#type-chart'),response.types);
   makeTrend($('#trend-chart'),response.trend);
-  $('#recent-body').innerHTML = response.recent.map(row=>`<tr><td class="table-strong">#${esc(row.numero_desastre)}</td><td class="table-ellipsis" title="${esc(translatedTitle(row.titulo))}">${esc(translatedTitle(row.titulo))}</td><td><span class="type-pill">${esc(incidentPT(row.tipo_incidente))}</span></td><td>${formatDate(row.data_inicio)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty-cell">Sem dados no banco.</td></tr>';
+  $('#recent-body').innerHTML = response.recent.map(row=>`<tr><td class="table-strong">#${esc(row.numero_desastre)}</td><td class="table-ellipsis" title="${esc(translatedTitle(row.titulo))}">${esc(translatedTitle(row.titulo))}</td><td>${incidentBadge(row.tipo_incidente)}</td><td>${formatDate(row.data_inicio)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty-cell">Sem dados no banco.</td></tr>';
 }
 
 async function loadOptions() {
@@ -167,7 +176,7 @@ async function loadDisasters() {
   $('#disasters-body').innerHTML = result.rows.map(row=>`<tr>
     <td class="table-strong">#${esc(row.numero_desastre)}</td>
     <td><div class="table-strong table-ellipsis" title="${esc(translatedTitle(row.titulo))}">${esc(translatedTitle(row.titulo))}</div><div class="table-secondary">${esc(plain(row.codigo_declaracao_fema))}</div></td>
-    <td>${esc(incidentPT(row.tipo_incidente))}</td><td><span class="type-pill ${row.tipo_declaracao==='FM'?'pill-amber':row.tipo_declaracao==='EM'?'pill-green':''}">${esc(plain(row.tipo_declaracao))}</span></td>
+    <td>${incidentBadge(row.tipo_incidente)}</td><td><span class="type-pill ${row.tipo_declaracao==='FM'?'pill-amber':row.tipo_declaracao==='EM'?'pill-green':''}">${esc(plain(row.tipo_declaracao))}</span></td>
     <td>${formatDate(row.data_inicio)}</td><td>${formatInt(row.localidades)}</td><td><button type="button" class="detail-trigger" data-number="${esc(row.numero_desastre)}">Detalhes ↗</button></td>
     </tr>`).join('') || '<tr><td colspan="7" class="empty-cell">Nenhum desastre encontrado. Ajuste os filtros e tente novamente.</td></tr>';
 }
@@ -199,10 +208,10 @@ async function loadReport(type) {
   if (state.currentReport !== type) return;
   setConnected();state.reportRows=result.rows;state.reportLoaded=true;
   const rows=result.rows;const max=Math.max(...rows.map(r=>Number(r[meta.metric]||0)),1);
-  $('#report-visual').innerHTML=rows.map(row=>`<div class="report-vis-row"><label title="${esc(meta.label==='tipo'?incidentPT(row[meta.label]):plain(row[meta.label]))}">${esc(meta.label==='tipo'?incidentPT(row[meta.label]):plain(row[meta.label]))}</label><div class="report-vis-track"><div class="report-vis-fill" style="width:${Math.max(0,Math.min(100,(Number(row[meta.metric]||0)/max*100))).toFixed(2)}%"></div></div><b>${formatInt(row[meta.metric])}</b></div>`).join('') || '<div class="placeholder">Sem resultados para este relatório.</div>';
+  $('#report-visual').innerHTML=rows.map(row=>`<div class="report-vis-row"><label title="${esc(meta.label==='tipo'?incidentPT(row[meta.label]):plain(row[meta.label]))}">${esc(meta.label==='tipo'?incidentPT(row[meta.label]):plain(row[meta.label]))}</label><div class="report-vis-track"><div class="report-vis-fill${meta.label==='tipo'?' incident-fill':''}" style="${meta.label==='tipo'?incidentStyle(row[meta.label]):''}width:${Math.max(0,Math.min(100,(Number(row[meta.metric]||0)/max*100))).toFixed(2)}%"></div></div><b>${formatInt(row[meta.metric])}</b></div>`).join('') || '<div class="placeholder">Sem resultados para este relatório.</div>';
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) $('#report-visual').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:320,easing:'ease-out'});
   $('#report-thead').innerHTML=`<tr>${meta.columns.map(([key,title])=>`<th>${title}</th>`).join('')}</tr>`;
-  $('#report-tbody').innerHTML=rows.map(row=>`<tr>${meta.columns.map(([key])=>`<td>${typeof row[key]==='number'?formatInt(row[key]):esc(key==='tipo'?incidentPT(row[key]):plain(row[key]))}</td>`).join('')}</tr>`).join('') || '<tr><td class="empty-cell">Sem dados.</td></tr>';
+  $('#report-tbody').innerHTML=rows.map(row=>`<tr>${meta.columns.map(([key])=>`<td>${key==='tipo'?incidentBadge(row[key]):typeof row[key]==='number'?formatInt(row[key]):esc(plain(row[key]))}</td>`).join('')}</tr>`).join('') || '<tr><td class="empty-cell">Sem dados.</td></tr>';
 }
 function downloadCSV(filename,columns,rows) {
   if(!rows.length){alert('Não há registros para exportar nesta consulta.');return;}
