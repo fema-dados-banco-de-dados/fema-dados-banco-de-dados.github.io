@@ -61,7 +61,7 @@ entry('q12','Datas e textos (seção 10)','Duração dos incidentes','Calcula a 
 FROM incidente
 WHERE data_inicio IS NOT NULL AND data_fim IS NOT NULL
 ORDER BY duracao_dias DESC`),
-entry('q13','Datas e textos (seção 10)','Filtro textual de desastres','Busca os termos hurricane e storm sem distinguir maiúsculas de minúsculas. Mantém o filtro original do PDF.',27,`SELECT titulo, tipo_incidente_designado, codigo_declaracao_fema
+entry('q13','Datas e textos (seção 10)','Filtro textual de desastres','Busca os termos hurricane e storm sem distinguir maiúsculas de minúsculas. Mantém o filtro original do PDF.',26,`SELECT titulo, tipo_incidente_designado, codigo_declaracao_fema
 FROM desastre
 WHERE tipo_incidente_designado ILIKE '%hurricane%'
    OR titulo ILIKE '%storm%'
