@@ -195,3 +195,27 @@ body{background:var(--paper);color:var(--ink)}.sidebar{background:linear-gradien
   .model-photo img { aspect-ratio: 5 / 3; }
   .editorial-image { aspect-ratio: 3 / 2; max-height: none; }
 }
+
+/* V8 — identificação da etapa: mantém o texto dentro do cartão da barra lateral. */
+.workspace-tag {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 6px;
+  min-width: 0;
+  flex-shrink: 0;
+  white-space: normal;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.workspace-dot { align-self: center; }
+.workspace-number {
+  margin-left: 0;
+  justify-self: end;
+  white-space: nowrap;
+}
+/* Quando a barra lateral fica estreita, a etapa ganha uma linha própria. */
+@media (max-width: 1330px) {
+  .workspace-tag { grid-template-columns: 6px minmax(0, 1fr); }
+  .workspace-number { grid-column: 2; justify-self: start; }
+}
