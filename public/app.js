@@ -73,8 +73,8 @@ function setConnected() {
   $('#update-label').textContent = 'Dados do PostgreSQL';
 }
 
-const sectionNames = { overview: 'Visão geral', disasters: 'Explorar desastres', reports: 'Relatórios SQL', about: 'Sobre o projeto' };
-const hashNames = { overview: 'visao-geral', disasters: 'desastres', reports: 'relatorios', about: 'sobre' };
+const sectionNames = { overview: 'Visão geral', disasters: 'Explorar desastres', reports: 'Relatórios SQL', work: 'Consultas do trabalho', about: 'Sobre o projeto' };
+const hashNames = { overview: 'visao-geral', disasters: 'desastres', reports: 'relatorios', work: 'consultas', about: 'sobre' };
 function navigate(section, updateHash = true) {
   if (!Object.hasOwn(sectionNames, section)) section = 'overview';
   state.section = section;
@@ -91,6 +91,8 @@ function navigate(section, updateHash = true) {
   if (section === 'overview') loadOverview().catch(showError);
   if (section === 'disasters') { loadOptions().then(loadDisasters).catch(showError); }
   if (section === 'reports') loadReport(state.currentReport).catch(showError);
+  if (section === 'work') loadWorkCatalog().catch(showError);
+  if (section === 'about') loadModelCounts().catch(showError);
 }
 function handleHash() {
   const wanted = Object.keys(hashNames).find(k => hashNames[k] === location.hash.replace('#','')) || 'overview';
@@ -197,21 +199,43 @@ function closeDetail(){$('#detail-overlay').hidden=true;}
 const reportMeta={
   states:{ eyebrow:'RELATÓRIO 01 · RANKING',title:'Estados com mais desastres',description:'Ranking de declarações de desastre associadas às áreas de cada estado.',columns:[['estado','ESTADO'],['desastres','DESASTRES DISTINTOS'],['registros_areas','ÁREAS AFETADAS']],label:'estado',metric:'desastres'},
   years:{eyebrow:'RELATÓRIO 02 · SÉRIE TEMPORAL',title:'Panorama anual dos desastres',description:'Quantidade de desastres e incidentes agrupados pelo ano do início.',columns:[['ano','ANO'],['desastres','DESASTRES'],['incidentes','INCIDENTES']],label:'ano',metric:'desastres'},
-  assistance:{eyebrow:'RELATÓRIO 03 · ASSISTÊNCIAS',title:'Programas de assistência por incidente',description:'Número de desastres com assistência individual (IA) ou pública (PA), por tipo de incidente.',columns:[['tipo','INCIDENTE'],['desastres','DESASTRES'],['com_ia','COM IA'],['com_pa','COM PA']],label:'tipo',metric:'desastres'}
+  assistance:{eyebrow:'RELATÓRIO 03 · ASSISTÊNCIAS',title:'Programas de assistência por incidente',description:'Número de desastres com assistência individual (IA) ou pública (PA), por tipo de incidente.',columns:[['tipo','INCIDENTE'],['desastres','DESASTRES'],['com_ia','COM IA'],['com_pa','COM PA']],label:'tipo',metric:'desastres'},
+  declarations:{eyebrow:'RELATÓRIO 04 · DISTRIBUIÇÃO POR CATEGORIA',title:'Desastres por tipo de declaração',description:'Quantidade de desastres agrupados por tipo de declaração da FEMA. Consulta da página 27 do PDF.',columns:[['tipo_declaracao','DECLARAÇÃO'],['total_desastres','TOTAL DE DESASTRES']],label:'tipo_declaracao',metric:'total_desastres',source:'PDF · SEÇÃO 11 · PÁG. 27'},
+  states_pdf:{eyebrow:'RELATÓRIO 05 · RANKING GEOGRÁFICO',title:'Desastres por estado — consulta do PDF',description:'Conta desastres distintos em áreas vinculadas a condados por meio da junção de quatro tabelas. Áreas sem condado não entram neste resultado.',columns:[['sigla_estado','ESTADO'],['total_desastres','TOTAL DE DESASTRES']],label:'sigla_estado',metric:'total_desastres',source:'PDF · SEÇÃO 11 · PÁG. 28'},
+  months:{eyebrow:'RELATÓRIO 06 · DISTRIBUIÇÃO TEMPORAL',title:'Incidentes por mês',description:'Agrupa os incidentes pelo mês de início, considerando todos os anos da amostra. Consulta da página 29 do PDF.',columns:[['mes','MÊS'],['total_incidentes','TOTAL DE INCIDENTES']],label:'mes',metric:'total_incidentes',source:'PDF · SEÇÃO 11 · PÁG. 29'}
 };
+const monthNames=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const declarationNames={DR:'DR — Grande desastre',EM:'EM — Emergência',FM:'FM — Incêndio'};
+function reportValue(key,value){
+  if(key==='mes') return monthNames[Number(value)-1] || plain(value);
+  if(key==='tipo_declaracao') return Object.hasOwn(declarationNames,value)?declarationNames[value]:plain(value);
+  if(key==='tipo')return incidentPT(value);
+  return plain(value);
+}
+let reportRequest=0;
 async function loadReport(type) {
+  const request=++reportRequest;
   state.currentReport=type;
-  $$('.report-tab').forEach(b=>{const yes=b.dataset.report===type;b.classList.toggle('active',yes);b.setAttribute('aria-selected',String(yes));});
-  const meta=reportMeta[type];$('#report-eyebrow').textContent=meta.eyebrow;$('#report-title').textContent=meta.title;$('#report-description').textContent=meta.description;
+  state.reportRows=[];
+  $('#export-report').disabled=true;
+  $('#copy-report-sql').disabled=true;
+  $('#report-sql').textContent='Consultando o PostgreSQL...';
+  $('#report-thead').innerHTML='';$('#report-tbody').innerHTML='';
+  $('#report-month-option').hidden=type!=='months';
+  const allMonths=type==='months'&&$('#report-all-months').checked;
+  $('#report-limit').textContent=allMonths?'TODOS OS MESES':'LIMIT 10';
+  $$('[data-report]').forEach(b=>{const yes=b.dataset.report===type;b.classList.toggle('active',yes);b.setAttribute('aria-selected',String(yes));});
+  const meta=reportMeta[type];$('#report-eyebrow').textContent=meta.eyebrow;$('#report-title').textContent=meta.title;$('#report-description').textContent=meta.description;$('#report-source').textContent=meta.source||'RELATÓRIO COMPLEMENTAR';
   $('#report-visual').innerHTML='<div class="placeholder">Consultando o PostgreSQL...</div>';
-  const result=await getJson(`/api/reports/${encodeURIComponent(type)}`);
-  if (state.currentReport !== type) return;
+  const result=await getJson(`/api/reports/${encodeURIComponent(allMonths?'months_all':type)}`);
+  if (request!==reportRequest) return;
+  $('#report-sql').textContent=result.sql;$('#copy-report-sql').disabled=false;$('#export-report').disabled=false;
   setConnected();state.reportRows=result.rows;state.reportLoaded=true;
   const rows=result.rows;const max=Math.max(...rows.map(r=>Number(r[meta.metric]||0)),1);
-  $('#report-visual').innerHTML=rows.map(row=>`<div class="report-vis-row"><label title="${esc(meta.label==='tipo'?incidentPT(row[meta.label]):plain(row[meta.label]))}">${esc(meta.label==='tipo'?incidentPT(row[meta.label]):plain(row[meta.label]))}</label><div class="report-vis-track"><div class="report-vis-fill${meta.label==='tipo'?' incident-fill':''}" style="${meta.label==='tipo'?incidentStyle(row[meta.label]):''}width:${Math.max(0,Math.min(100,(Number(row[meta.metric]||0)/max*100))).toFixed(2)}%"></div></div><b>${formatInt(row[meta.metric])}</b></div>`).join('') || '<div class="placeholder">Sem resultados para este relatório.</div>';
+  $('#report-visual').innerHTML=rows.map(row=>`<div class="report-vis-row"><label title="${esc(reportValue(meta.label,row[meta.label]))}">${esc(reportValue(meta.label,row[meta.label]))}</label><div class="report-vis-track"><div class="report-vis-fill${meta.label==='tipo'?' incident-fill':''}" style="${meta.label==='tipo'?incidentStyle(row[meta.label]):''}width:${Math.max(0,Math.min(100,(Number(row[meta.metric]||0)/max*100))).toFixed(2)}%"></div></div><b>${formatInt(row[meta.metric])}</b></div>`).join('') || '<div class="placeholder">Sem resultados para este relatório.</div>';
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) $('#report-visual').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:320,easing:'ease-out'});
   $('#report-thead').innerHTML=`<tr>${meta.columns.map(([key,title])=>`<th>${title}</th>`).join('')}</tr>`;
-  $('#report-tbody').innerHTML=rows.map(row=>`<tr>${meta.columns.map(([key])=>`<td>${key==='tipo'?incidentBadge(row[key]):typeof row[key]==='number'?formatInt(row[key]):esc(plain(row[key]))}</td>`).join('')}</tr>`).join('') || '<tr><td class="empty-cell">Sem dados.</td></tr>';
+  $('#report-tbody').innerHTML=rows.map(row=>`<tr>${meta.columns.map(([key])=>`<td>${key==='tipo'?incidentBadge(row[key]):key==='mes'||key==='tipo_declaracao'?esc(reportValue(key,row[key])):key===meta.metric||typeof row[key]==='number'?formatInt(row[key]):esc(plain(row[key]))}</td>`).join('')}</tr>`).join('') || '<tr><td class="empty-cell">Sem dados.</td></tr>';
 }
 function downloadCSV(filename,columns,rows) {
   if(!rows.length){alert('Não há registros para exportar nesta consulta.');return;}
@@ -225,6 +249,95 @@ function downloadCSV(filename,columns,rows) {
   const anchor=document.createElement('a');anchor.href=url;anchor.download=filename;document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
+// Catálogo acadêmico: os comandos exibidos são enviados pelo servidor, nunca editados pelo usuário.
+const workState={catalog:null,mode:'queries',selected:null,rows:[],columns:[],request:0};
+const numberText=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
+async function copyText(value,button){
+  try {
+    if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
+    else {const field=document.createElement('textarea');field.value=value;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw Error('Cópia indisponível');}
+    const original=button.textContent;button.textContent='Copiado!';setTimeout(()=>{button.textContent=original;},1200);
+  }catch{alert('Não foi possível copiar automaticamente. Selecione o SQL e use Ctrl+C.');}
+}
+async function loadWorkCatalog(){
+  if(workState.catalog)return;
+  workState.catalog=await getJson('/api/trabalho/catalogo');
+  setWorkMode(workState.mode);
+}
+function workItems(){
+  if(!workState.catalog)return [];
+  if(workState.mode==='compare')return workState.catalog.comparisons;
+  return workState.catalog.queries.filter(q=>workState.mode==='special'?q.limitedForSite:!q.limitedForSite);
+}
+function setWorkMode(mode){
+  workState.mode=mode;
+  $$('[data-work-mode]').forEach(b=>{const active=b.dataset.workMode===mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+  const items=workItems();const select=$('#work-select');select.replaceChildren();
+  let lastCategory='',group=null;
+  for(const item of items){
+    const category=item.category||'Comparações do PDF';
+    if(category!==lastCategory){group=document.createElement('optgroup');group.label=category;select.append(group);lastCategory=category;}
+    const opt=document.createElement('option');opt.value=item.id;opt.textContent=`${item.id.slice(1)} · ${item.title}`;group.append(opt);
+  }
+  select.disabled=!items.length;$('#work-run').disabled=!items.length;
+  selectWork(items[0]?.id);
+}
+function selectWork(id){
+  const item=workItems().find(q=>q.id===id);if(!item)return;
+  ++workState.request;workState.selected=item;workState.rows=[];workState.columns=[];
+  const compare=workState.mode==='compare';
+  $('#work-single').hidden=compare;$('#work-comparison').hidden=!compare;$('#work-run').disabled=false;
+  $('#work-run').textContent=compare?'Executar as duas formas →':'Executar consulta →';
+  $('#work-panel-title').textContent=item.title;
+  $('#work-eyebrow').textContent=compare?'SEÇÃO 9 · COMPARAÇÃO DE EFICIÊNCIA':workState.mode==='special'?'SEÇÃO 10 · DATAS E TEXTOS':`SEÇÃO 8 · ${item.category.toUpperCase()}`;
+  $('#work-description').textContent=compare?'Duas formulações do mesmo objetivo de recuperação. Compare os resultados e os tempos.':item.description;
+  $('#work-notice').textContent=compare?'Tempos do PDF são históricos. O novo teste usa EXPLAIN ANALYZE no Render, em uma execução por forma. Cache, plano e carga do servidor podem afetar o resultado. Sem ORDER BY, as 10 linhas exibidas podem variar.':item.limitedForSite?'Consulta da seção 10 (tipos não convencionais no PDF). Acrescentamos LIMIT 10 apenas para apresentação.':'Comando da seção 8 do PDF, limitado a 10 linhas. Sem ORDER BY, as linhas retornadas podem variar.';
+  if(!compare){
+    $('#work-page').textContent=`PDF · PÁG. ${item.page}`;$('#work-sql').textContent=item.sql;
+    $('#work-table').innerHTML='<p class="placeholder">Execute para obter os registros.</p>';$('#work-count').textContent='';$('#export-work').disabled=true;
+  }else{
+    $('#comparison-source').textContent=`PDF · PÁG. ${item.page} — ${item.conclusion}`;
+    $('#comparison-summary').textContent='';
+    $('#comparison-grid').innerHTML=item.forms.map((sql,index)=>`<article class="comparison-form"><div class="academic-toolbar"><h3>Forma ${index+1}</h3><button type="button" class="btn btn-outline" data-copy-form="${index}">Copiar SQL</button></div><div class="comparison-time"><span>Tempo registrado no PDF</span><strong>${numberText(item.times[index])} ms</strong><span>Execução atual (EXPLAIN ANALYZE)</span><strong id="comparison-time-${index}">—</strong><span id="comparison-plan-${index}"></span></div><pre tabindex="0">${esc(sql)}</pre><div class="report-table-heading"><h3>Resultado</h3><span>LIMIT 10</span></div><div class="table-wrap" id="comparison-result-${index}"><p class="placeholder">Aguardando execução.</p></div></article>`).join('');
+  }
+}
+function workCell(key,value){
+  if(value===null||value===undefined)return 'NULL';
+  if(key==='titulo'||key==='Titulo do desastre')return esc(translatedTitle(value));
+  if(key==='tipo_incidente')return incidentBadge(value);
+  if(key==='data_inicio'||key==='data_fim')return esc(formatDate(value));
+  if(typeof value==='boolean')return value?'TRUE':'FALSE';
+  return esc(String(value));
+}
+function renderWorkTable(container,columns,rows){
+  container.innerHTML=rows.length?`<table><thead><tr>${columns.map(key=>`<th>${esc(key)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${columns.map(key=>`<td>${workCell(key,row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p class="placeholder">Nenhum registro encontrado.</p>';
+}
+async function executeWork(){
+  const item=workState.selected;if(!item)return;
+  const compare=workState.mode==='compare';const request=++workState.request;
+  $('#work-run').disabled=true;$('#export-work').disabled=true;
+  if(compare){$('#comparison-summary').textContent='Executando as duas formas...';for(let i=0;i<2;i++){$(`#comparison-time-${i}`).textContent='—';$(`#comparison-plan-${i}`).textContent='';$(`#comparison-result-${i}`).innerHTML='<p class="placeholder">Consultando PostgreSQL...</p>';}}
+  else {$('#work-table').innerHTML='<p class="placeholder">Consultando PostgreSQL...</p>';$('#work-count').textContent='';}
+  try{
+    const result=await getJson(`/api/trabalho/${compare?'comparacao':'consulta'}/${encodeURIComponent(item.id)}`);
+    if(request!==workState.request)return;
+    setConnected();
+    if(compare){
+      result.forms.forEach((f,i)=>{$(`#comparison-time-${i}`).textContent=numberText(f.execution_ms)+' ms';$(`#comparison-plan-${i}`).textContent='Planejamento: '+numberText(f.planning_ms)+' ms';renderWorkTable($(`#comparison-result-${i}`),f.columns,f.rows);});
+      const [a,b]=result.forms.map(f=>f.execution_ms);$('#comparison-summary').textContent=a===b?'As duas formas tiveram o mesmo tempo medido nesta execução.':`Nesta execução, a forma ${a<b?'1':'2'} teve menor tempo. Isso não garante superioridade em outros testes.`;
+    }else{workState.rows=result.rows;workState.columns=result.columns;renderWorkTable($('#work-table'),result.columns,result.rows);$('#work-count').textContent=`${result.rows.length} registro(s) retornado(s).`;$('#export-work').disabled=!result.rows.length;}
+  }catch(error){if(request!==workState.request)return;if(compare)$('#comparison-summary').textContent=error.message;else $('#work-table').textContent=error.message;showError(error);}
+  finally{if(request===workState.request)$('#work-run').disabled=false;}
+}
+async function loadModelCounts(){
+  const {stats}=await getJson('/api/overview');
+  const baseline=[['estado','estados',59],['condado','condados',1556],['localizacao','localizacoes',1627],['incidente','incidentes',1099],['desastre','desastres',1240],['desastre_afetou_lugar','areas_afetadas',2211],['incidente_ocorre_local','ocorrencias',2208]];
+  const total=baseline.reduce((acc,[,key])=>acc+Number(stats[key]||0),0);
+  $('#model-counts').innerHTML=baseline.map(([table,key,count])=>`<tr><td>${table}</td><td>${formatInt(count)}</td><td>${formatInt(stats[key])}</td></tr>`).join('')+`<tr><td><strong>TOTAL</strong></td><td><strong>10.000</strong></td><td><strong>${formatInt(total)}</strong></td></tr>`;
+  const matches=baseline.every(([,key,count])=>Number(stats[key])===count);
+  $('#model-count-status').textContent=matches?'As sete contagens coincidem com o PDF. Isso confirma as quantidades, não a igualdade de cada registro.':'As contagens atuais diferem da amostra documentada; o banco pode ter sido atualizado.';setConnected();
+}
+
 function bindEvents() {
   $$('.nav-item').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.section)));
   $('[data-nav="overview"]').addEventListener('click',e=>{e.preventDefault();navigate('overview');});
@@ -236,6 +349,8 @@ function bindEvents() {
     if(state.section==='overview')loadOverview().catch(showError);
     else if(state.section==='disasters'){loadOptions().then(loadDisasters).catch(showError);}
     else if(state.section==='reports')loadReport(state.currentReport).catch(showError);
+    else if(state.section==='work')loadWorkCatalog().catch(showError);
+    else if(state.section==='about')loadModelCounts().catch(showError);
     else getJson('/api/health').then(setConnected).catch(showError);
   });
   $('#filter-form').addEventListener('submit',e=>{e.preventDefault();state.filterPage=1;loadDisasters().catch(showError);});
@@ -246,9 +361,19 @@ function bindEvents() {
   $('#close-detail').addEventListener('click',closeDetail);
   $('#detail-overlay').addEventListener('click',e=>{if(e.target===$('#detail-overlay'))closeDetail();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
-  $$('.report-tab').forEach(tab=>tab.addEventListener('click',()=>loadReport(tab.dataset.report).catch(showError)));
+  $$('[data-report]').forEach(tab=>tab.addEventListener('click',()=>loadReport(tab.dataset.report).catch(showError)));
   $('#export-disasters').addEventListener('click',()=>downloadCSV(`desastres_pagina_${state.filterPage}.csv`,[['numero_desastre','Número'],['titulo','Título'],['tipo_incidente','Incidente'],['tipo_declaracao','Declaração'],['data_inicio','Data início'],['localidades','Áreas']],state.disasters));
   $('#export-report').addEventListener('click',()=>downloadCSV(`relatorio_${state.currentReport}.csv`,reportMeta[state.currentReport].columns,state.reportRows));
+  $('#report-all-months').addEventListener('change',()=>loadReport('months').catch(showError));
+  $('#copy-report-sql').addEventListener('click',e=>copyText($('#report-sql').textContent,e.currentTarget));
+  $$('[data-work-mode]').forEach(b=>b.addEventListener('click',()=>setWorkMode(b.dataset.workMode)));
+  $('#work-select').addEventListener('change',e=>selectWork(e.target.value));
+  $('#work-run').addEventListener('click',executeWork);
+  $('#copy-work-sql').addEventListener('click',e=>copyText($('#work-sql').textContent,e.currentTarget));
+  $('#comparison-grid').addEventListener('click',e=>{const btn=e.target.closest('[data-copy-form]');if(btn&&workState.selected?.forms)copyText(workState.selected.forms[Number(btn.dataset.copyForm)],btn);});
+  $('#export-work').addEventListener('click',()=>downloadCSV(`consulta_${workState.selected.id}.csv`,workState.columns.map(c=>[c,c]),workState.rows));
+  $('#copy-ddl').addEventListener('click',e=>copyText($('#model-ddl').textContent,e.currentTarget));
+  $('#about-work').addEventListener('click',()=>navigate('work'));
   window.addEventListener('hashchange',handleHash);
 }
 

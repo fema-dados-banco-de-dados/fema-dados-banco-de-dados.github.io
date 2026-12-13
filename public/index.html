@@ -6,10 +6,10 @@
   <meta name="description" content="Dados FEMA — painel interativo com os dados do banco PostgreSQL tp_fema, desenvolvido para o Trabalho Prático de Banco de Dados.">
   <meta name="theme-color" content="#0d1930">
   <title>Dados FEMA | Painel de Desastres</title>
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=5">
   <link rel="icon" href="/imagens/logo-fema.webp">
-  <script src="/translations.js?v=3" defer></script>
-  <script src="/app.js?v=3" defer></script>
+  <script src="/translations.js?v=5" defer></script>
+  <script src="/app.js?v=5" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -33,6 +33,10 @@
         <button class="nav-item" data-section="reports" type="button">
           <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V4m5 15v-7m5 7V7"/><path d="M2 21h20"/></svg></span>
           Relatórios SQL<span class="nav-arrow">›</span>
+        </button>
+        <button class="nav-item" data-section="work" type="button">
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></svg></span>
+          Consultas do trabalho<span class="nav-arrow">›</span>
         </button>
         <button class="nav-item" data-section="about" type="button">
           <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 10 9 5 9-5M3 18l9 5 9-5"/></svg></span>
@@ -113,11 +117,27 @@
         </section>
 
         <!-- RELATÓRIOS -->
-        <section id="section-reports" class="view-section" hidden aria-labelledby="reports-title"><div class="section-pretitle"><span class="pretitle-line"></span> ANÁLISE DE DADOS · CONSULTAS SQL</div><div class="welcome-row"><div><h1 id="reports-title">Relatórios analíticos<span class="heading-period">.</span></h1><p class="page-description">Três visões consolidadas, calculadas diretamente pelas junções e agregações SQL.</p></div><button type="button" class="btn btn-outline" id="export-report">↓ Exportar CSV</button></div>
+        <section id="section-reports" class="view-section" hidden aria-labelledby="reports-title"><div class="section-pretitle"><span class="pretitle-line"></span> ANÁLISE DE DADOS · CONSULTAS SQL</div><div class="welcome-row"><div><h1 id="reports-title">Relatórios analíticos<span class="heading-period">.</span></h1><p class="page-description">Seis relatórios, incluindo os três da seção 11 do PDF final. Resultados calculados no PostgreSQL.</p></div><button type="button" class="btn btn-outline" id="export-report">↓ Exportar CSV</button></div>
           <div class="section-photo section-photo-reports"><div><strong>Dos registros aos relatórios.</strong><span>Explore a distribuição dos desastres, os períodos e os programas de assistência.</span></div></div>
-          <div class="report-tabs" role="tablist" aria-label="Tipos de relatórios"><button type="button" class="report-tab active" data-report="states" role="tab" aria-selected="true">01 · Estados mais afetados</button><button type="button" class="report-tab" data-report="years" role="tab" aria-selected="false">02 · Evolução anual</button><button type="button" class="report-tab" data-report="assistance" role="tab" aria-selected="false">03 · Assistências</button></div>
-          <article class="surface-card report-panel"><div class="report-header"><div><span class="card-eyebrow" id="report-eyebrow">RELATÓRIO 01 · RANKING</span><h2 id="report-title">Estados com mais desastres</h2><p id="report-description">Estados com mais declarações distintas associadas às suas áreas.</p></div><div class="report-icon">≋</div></div><div id="report-visual" class="report-visual"><div class="placeholder">Carregando relatório...</div></div><div class="report-table-heading"><h3>Resultado da consulta</h3><span>LIMIT 10</span></div><div class="table-wrap"><table id="report-table"><thead id="report-thead"></thead><tbody id="report-tbody"></tbody></table></div></article>
-          <div class="insight-note"><span>ⓘ</span> Estes relatórios usam os dados já tratados do banco <strong>tp_fema</strong>. Os relatórios resumem os dados da nossa amostra.</div>
+          <div class="report-tabs" role="tablist" aria-label="Tipos de relatórios"><button type="button" class="report-tab active" data-report="states" role="tab" aria-selected="true">01 · Estados mais afetados</button><button type="button" class="report-tab" data-report="years" role="tab" aria-selected="false">02 · Evolução anual</button><button type="button" class="report-tab" data-report="assistance" role="tab" aria-selected="false">03 · Assistências</button><button type="button" class="report-tab" data-report="declarations" role="tab" aria-selected="false">04 · Tipos de declaração</button><button type="button" class="report-tab" data-report="states_pdf" role="tab" aria-selected="false">05 · Estados (consulta PDF)</button><button type="button" class="report-tab" data-report="months" role="tab" aria-selected="false">06 · Incidentes por mês</button></div>
+          <article class="surface-card report-panel"><div class="report-header"><div><span class="card-eyebrow" id="report-eyebrow">RELATÓRIO 01 · RANKING</span><h2 id="report-title">Estados com mais desastres</h2><p id="report-description">Estados com mais declarações distintas associadas às suas áreas.</p></div><div class="report-icon">≋</div></div><div class="academic-toolbar"><span id="report-source" class="academic-tag">RELATÓRIO COMPLEMENTAR</span><label id="report-month-option" class="academic-check" hidden><input type="checkbox" id="report-all-months"> Exibir os 12 meses</label></div><div id="report-visual" class="report-visual"><div class="placeholder">Carregando relatório...</div></div><div class="report-table-heading"><h3>Resultado da consulta</h3><span id="report-limit">LIMIT 10</span></div><div class="table-wrap"><table id="report-table"><thead id="report-thead"></thead><tbody id="report-tbody"></tbody></table></div><details class="sql-disclosure" id="report-sql-details"><summary>Visualizar consulta SQL</summary><div class="sql-content"><button type="button" class="btn btn-outline" id="copy-report-sql" disabled>Copiar SQL</button><pre id="report-sql" tabindex="0">Aguardando consulta...</pre></div></details></article>
+          <div class="insight-note"><span>ⓘ</span><div>Estes relatórios usam os dados já tratados do banco <strong>tp_fema</strong>. Os relatórios 04, 05 e 06 reproduzem as consultas da seção 11 do PDF, com LIMIT 10 para apresentação. O relatório 01 utiliza o prefixo estadual do código de lugar e também inclui áreas sem condado; o relatório 05 utiliza somente as áreas associadas a condados, conforme o PDF.</div></div>
+        </section>
+
+        <!-- CONSULTAS ACADÊMICAS: SEÇÕES 8, 9 E 10 DO PDF FINAL -->
+        <section id="section-work" class="view-section" hidden aria-labelledby="work-title">
+          <div class="section-pretitle"><span class="pretitle-line"></span> ENTREGA FINAL · BANCO DE DADOS 1</div>
+          <div class="welcome-row"><div><h1 id="work-title">Consultas do trabalho<span class="heading-period">.</span></h1><p class="page-description">Execute as consultas documentadas no relatório acadêmico e compare suas formulações no PostgreSQL.</p></div></div>
+          <div class="section-photo section-photo-search"><div><strong>Da modelagem à execução.</strong><span>Seleção, projeção, junções, agregação, datas, textos e desempenho.</span></div></div>
+          <div class="academic-tabs" role="group" aria-label="Conteúdo acadêmico"><button type="button" class="report-tab active" data-work-mode="queries" aria-pressed="true">Consultas específicas · 10</button><button type="button" class="report-tab" data-work-mode="special" aria-pressed="false">Datas e textos · 3</button><button type="button" class="report-tab" data-work-mode="compare" aria-pressed="false">Comparação de eficiência · 5</button></div>
+          <article class="surface-card academic-panel">
+            <div class="card-header"><div><div class="card-eyebrow" id="work-eyebrow">SEÇÃO 8 · CONSULTAS ESPECÍFICAS</div><h2 id="work-panel-title">Escolha uma consulta</h2><p id="work-description">Selecione uma das consultas do documento.</p></div><span class="card-icon">SQL</span></div>
+            <div class="academic-controls"><label class="filter-field" for="work-select">Consulta<select id="work-select" disabled><option>Carregando catálogo...</option></select></label><button type="button" class="btn btn-primary" id="work-run" disabled>Executar consulta <span>→</span></button></div>
+            <div id="work-notice" class="academic-note" aria-live="polite"></div>
+            <div id="work-single"><div class="academic-toolbar"><span id="work-page" class="academic-tag"></span><button type="button" class="btn btn-outline" id="copy-work-sql">Copiar SQL</button></div><pre id="work-sql" class="academic-code" tabindex="0"></pre><div class="report-table-heading"><h3>Resultado da consulta</h3><span>LIMIT 10</span></div><div class="table-wrap" id="work-table"><p class="placeholder">Execute para obter os registros.</p></div><div class="academic-toolbar"><span class="academic-small" id="work-count" aria-live="polite"></span><button type="button" class="btn btn-outline" id="export-work" disabled>↓ Exportar CSV</button></div></div>
+            <div id="work-comparison" hidden><div id="comparison-source" class="academic-note"></div><div class="comparison-grid" id="comparison-grid"></div><p class="academic-small" id="comparison-summary" aria-live="polite"></p></div>
+          </article>
+          <div class="insight-note"><span>ⓘ</span> As consultas são predefinidas e somente de leitura. Nenhum dado é alterado. Os relatórios da seção 11 estão na aba Relatórios SQL.</div>
         </section>
 
         <!-- SOBRE -->
@@ -128,7 +148,101 @@
           <div class="about-heading"><h2>Como a aplicação funciona</h2><p>O navegador nunca acessa diretamente as credenciais do banco.</p></div><div class="architecture"><div class="architecture-block"><div class="arch-bubble arch-browser">HTML</div><strong>Interface web</strong><small>HTML · CSS · JS</small><p>Filtros, tabelas e gráficos interativos</p></div><div class="arch-connector"><span>HTTP / JSON</span><div>↔</div></div><div class="architecture-block"><div class="arch-bubble arch-server">API</div><strong>Servidor Node.js</strong><small>Express</small><p>Recebe filtros e executa SQL parametrizado</p></div><div class="arch-connector"><span>SQL</span><div>↔</div></div><div class="architecture-block"><div class="arch-bubble arch-db">DB</div><strong>Nosso banco</strong><small>PostgreSQL · tp_fema</small><p>7 tabelas, chaves primárias e estrangeiras</p></div></div>
           <div class="about-heading"><h2>Estrutura relacional</h2><p>Tabelas utilizadas nas consultas e seus relacionamentos.</p></div><div class="schema-grid"><div class="schema-card"><strong>estado</strong><span>PK id_estado</span><small>Estado → Condado (1:N)</small></div><div class="schema-card"><strong>condado</strong><span>PK id_condado</span><small>FK id_estado</small></div><div class="schema-card"><strong>localizacao</strong><span>PK codigo_lugar</span><small>FK id_condado</small></div><div class="schema-card"><strong>incidente</strong><span>PK id_incidente</span><small>Incidente → Desastre (1:N)</small></div><div class="schema-card"><strong>desastre</strong><span>PK numero_desastre</span><small>FK id_incidente</small></div><div class="schema-card"><strong>desastre_afetou_lugar</strong><span>PK (numero_desastre, codigo_lugar)</span><small>2 chaves estrangeiras · N:N</small></div><div class="schema-card"><strong>incidente_ocorre_local</strong><span>PK (id_incidente, codigo_lugar)</span><small>2 chaves estrangeiras · N:N</small></div></div>
           <div class="method-note"><strong>Nota sobre os dados</strong><p>O identificador <code>codigo_lugar</code> combina código do estado e código original do local. Esse formato foi criado durante a preparação dos dados para evitar repetições entre estados diferentes. Os registros apresentados são exclusivamente os que estão cadastrados no nosso PostgreSQL.</p></div>
-        </section>
+        
+          <div class="about-heading"><h2>Diagrama entidade-relacionamento</h2><p>Modelo conceitual apresentado na seção 4 do PDF final (página 6).</p></div>
+          <article class="surface-card academic-panel diagram-panel"><a href="/imagens/diagrama-er.webp" target="_blank" rel="noopener noreferrer"><img src="/imagens/diagrama-er.webp" alt="Diagrama ER original do trabalho: Estado, Condado, Localização, Desastre, Incidente e relacionamentos" loading="lazy"></a><p class="academic-small">Clique no diagrama para abrir a imagem em tamanho original.</p></article>
+          <div class="about-heading"><h2>Modelagem e implementação</h2><p>Seções 2 a 7 do relatório acadêmico.</p></div>
+          <article class="surface-card academic-panel"><div class="academic-model-grid"><div><h3>Relacionamentos</h3><p>Estado — Condado (1:N); Condado — Localização (1:N, opcional na localização); Incidente — Desastre (1:N); Desastre — Localização (N:N, AFETA); Incidente — Localização (N:N, OCORRE).</p></div><div><h3>Normalização</h3><p>O modelo apresentado no trabalho foi organizado até a 3FN, considerando atributos atômicos, ausência de dependências parciais e transitivas em relação às chaves do modelo.</p></div></div>
+          <details class="sql-disclosure"><summary>Visualizar scripts de criação das sete tabelas (DDL)</summary><div class="sql-content"><div class="academic-toolbar"><button type="button" class="btn btn-outline" id="copy-ddl">Copiar SQL</button><a class="btn btn-outline" href="/modelo-relacional.sql" download>Baixar SQL</a></div><pre id="model-ddl" tabindex="0">CREATE TABLE estado (
+   id_estado INTEGER PRIMARY KEY,
+   sigla_estado VARCHAR(2),
+   regiao VARCHAR(30)
+);
+
+CREATE TABLE condado (
+  id_condado BIGINT PRIMARY KEY,
+  nome_condado VARCHAR(100),
+  codigo_fips_condado VARCHAR(3),
+  id_estado INTEGER NOT NULL,
+
+     CONSTRAINT fk_condado_estado
+       FOREIGN KEY (id_estado)
+       REFERENCES estado (id_estado)
+);
+
+CREATE TABLE localizacao (
+  codigo_lugar VARCHAR(10) PRIMARY KEY,
+  tipo_area VARCHAR(50),
+  area VARCHAR(150),
+  id_condado BIGINT,
+
+     CONSTRAINT fk_localizacao_condado
+       FOREIGN KEY (id_condado)
+       REFERENCES condado (id_condado)
+);
+
+CREATE TABLE incidente (
+   id_incidente BIGINT GENERATED BY DEFAULT AS IDENTITY
+      PRIMARY KEY,
+   tipo_incidente VARCHAR(100),
+   data_inicio DATE,
+   data_fim DATE
+);
+
+CREATE TABLE desastre (
+  numero_desastre INTEGER PRIMARY KEY,
+  titulo VARCHAR(200),
+  tipo_declaracao VARCHAR(10),
+  codigo_declaracao_fema TEXT,
+  tipo_incidente_designado TEXT,
+  id_incidente BIGINT NOT NULL,
+
+     CONSTRAINT fk_desastre_incidente
+       FOREIGN KEY (id_incidente)
+       REFERENCES incidente (id_incidente)
+);
+
+CREATE TABLE desastre_afetou_lugar (
+  numero_desastre INTEGER,
+  codigo_lugar VARCHAR(10),
+  declaracao_hm BOOLEAN,
+  declaracao_pa BOOLEAN,
+  declaracao_ia BOOLEAN,
+  declaracao_ih BOOLEAN,
+
+     CONSTRAINT pk_desastre_afetou_lugar
+       PRIMARY KEY (numero_desastre, codigo_lugar),
+
+     CONSTRAINT fk_afeta_desastre
+
+       FOREIGN KEY (numero_desastre)
+       REFERENCES desastre (numero_desastre),
+
+     CONSTRAINT fk_afeta_localizacao
+       FOREIGN KEY (codigo_lugar)
+       REFERENCES localizacao (codigo_lugar)
+);
+
+CREATE TABLE incidente_ocorre_local (
+  id_incidente BIGINT,
+  codigo_lugar VARCHAR(10),
+
+     CONSTRAINT pk_incidente_ocorre_local
+       PRIMARY KEY (id_incidente, codigo_lugar),
+
+     CONSTRAINT fk_ocorre_incidente
+       FOREIGN KEY (id_incidente)
+       REFERENCES incidente (id_incidente),
+
+     CONSTRAINT fk_ocorre_localizacao
+       FOREIGN KEY (codigo_lugar)
+       REFERENCES localizacao (codigo_lugar)
+);</pre></div></details>
+          <div class="academic-toolbar"><a class="btn btn-outline" href="https://drive.google.com/file/d/1FFzoovOQgVfvFoa_95SJw7PjMrSV1RD9/view?usp=sharing" target="_blank" rel="noopener noreferrer">Script de importação do PDF ↗</a><span class="academic-small">Referência ao arquivo da seção 7; não executado pelo site.</span></div></article>
+          <div class="about-heading"><h2>Registros por tabela</h2><p>Contagem atual do PostgreSQL comparada à amostra documentada na seção 7.</p></div>
+          <article class="surface-card academic-panel"><div class="table-wrap"><table><thead><tr><th>TABELA</th><th>PDF (ENTREGA 3)</th><th>POSTGRESQL ATUAL</th></tr></thead><tbody id="model-counts"><tr><td colspan="3" class="empty-cell">Consultando banco...</td></tr></tbody></table></div><p id="model-count-status" class="academic-small" aria-live="polite"></p></article>
+          <div class="about-heading"><h2>Conclusão</h2></div><article class="surface-card academic-panel"><p class="academic-text">Com o trabalho, foi possível aplicar os conhecimentos de Banco de Dados 1, desde a modelagem até a implementação das sete tabelas e a importação dos 10.000 registros. As consultas SQL, as comparações de eficiência e o website integrado ao PostgreSQL demonstram como dados reais podem ser organizados, consultados e apresentados por gráficos, tabelas e filtros.</p><button class="btn btn-outline" type="button" id="about-work">Explorar consultas do trabalho →</button></article>
+</section>
       </div>
       <footer class="footer"><span>DADOS FEMA <span class="footer-sep">/</span> TRABALHO PRÁTICO DE BANCO DE DADOS</span><span>HTML · CSS · JAVASCRIPT · POSTGRESQL</span></footer>
     </main>

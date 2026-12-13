@@ -4,6 +4,7 @@ require('dotenv').config();
 const express = require('express');
 const path = require('node:path');
 const { Pool } = require('pg');
+const { queries, comparisons, pdfReports } = require('./consultas_trabalho.js');
 const { findMatchingOriginalTitles } = require('./public/translations.js');
 
 const app = express();
@@ -172,6 +173,7 @@ app.get('/api/disasters/:number', asyncHandler(async (req, res) => {
 }));
 
 const reportQueries = {
+  ...pdfReports,
   states: `
     SELECT e.sigla_estado AS estado,
            COUNT(DISTINCT af.numero_desastre)::int AS desastres,
@@ -201,7 +203,39 @@ app.get('/api/reports/:type', asyncHandler(async (req, res) => {
     return res.status(404).json({ error: 'Relatório não encontrado.' });
   }
   const result = await pool.query(reportQueries[req.params.type]);
-  res.json({ type: req.params.type, rows: result.rows });
+  res.json({ type: req.params.type, rows: result.rows, sql: reportQueries[req.params.type].trim().replace(/;$/, '') + ';' });
+}));
+
+// Consultas acadêmicas predefinidas: apenas SELECT, com limite de apresentação.
+// O usuário escolhe um identificador, nunca envia SQL para execução.
+app.get('/api/trabalho/catalogo', (_req, res) => res.json({ queries, comparisons }));
+app.get('/api/trabalho/consulta/:id', asyncHandler(async (req, res) => {
+  const query = queries.find(q => q.id === req.params.id);
+  if (!query) return res.status(404).json({ error: 'Consulta não encontrada.' });
+  const result = await pool.query(query.sql);
+  res.json({ id: query.id, columns: result.fields.map(f => f.name), rows: result.rows });
+}));
+app.get('/api/trabalho/comparacao/:id', asyncHandler(async (req, res) => {
+  const comparison = comparisons.find(c => c.id === req.params.id);
+  if (!comparison) return res.status(404).json({ error: 'Comparação não encontrada.' });
+  const forms = [];
+  // Uma conexão, transação somente leitura, medições sequenciais; sem executar SQL arbitrário.
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN READ ONLY');
+    await client.query("SET LOCAL statement_timeout = '5s'");
+    for (const sql of comparison.forms) {
+      const planResult = await client.query('EXPLAIN (ANALYZE, FORMAT JSON) ' + sql);
+      const plan = planResult.rows[0]['QUERY PLAN'][0];
+      const result = await client.query(sql);
+      forms.push({ execution_ms: plan['Execution Time'], planning_ms: plan['Planning Time'], columns: result.fields.map(f => f.name), rows: result.rows });
+    }
+    await client.query('COMMIT');
+    res.json({ id: comparison.id, forms });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally { client.release(); }
 }));
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
@@ -217,7 +251,7 @@ app.use((err, req, res, _next) => {
 
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log(`\n  FEMA Atlas → http://localhost:${PORT}`);
+    console.log(`\n  DADOS FEMA → http://localhost:${PORT}`);
     console.log(`  Banco: ${process.env.PGDATABASE || 'tp_fema'} | PostgreSQL: ${process.env.PGHOST || 'localhost'}:${process.env.PGPORT || '5432'}\n`);
   });
 }
