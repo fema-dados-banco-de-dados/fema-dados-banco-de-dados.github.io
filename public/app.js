@@ -9,6 +9,20 @@ const $$ = selector => Array.from(document.querySelectorAll(selector));
 const formatInt = n => new Intl.NumberFormat('pt-BR').format(Number(n || 0));
 const esc = value => String(value ?? '—').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const plain = v => (v === null || v === undefined || v === '') ? 'Não informado' : String(v);
+// Nomes de apresentação das 59 siglas da tabela estado (inclui territórios e países associados).
+// As siglas, os identificadores e os valores enviados ao PostgreSQL não mudam.
+const stateNames = Object.freeze({"AL":"Alabama","AK":"Alasca","AZ":"Arizona","AR":"Arkansas","CA":"Califórnia","CO":"Colorado","CT":"Connecticut","DE":"Delaware","DC":"Distrito de Colúmbia","FL":"Flórida","GA":"Geórgia","HI":"Havaí","ID":"Idaho","IL":"Illinois","IN":"Indiana","IA":"Iowa","KS":"Kansas","KY":"Kentucky","LA":"Luisiana","ME":"Maine","MD":"Maryland","MA":"Massachusetts","MI":"Michigan","MN":"Minnesota","MS":"Mississippi","MO":"Missouri","MT":"Montana","NE":"Nebraska","NV":"Nevada","NH":"Nova Hampshire","NJ":"Nova Jersey","NM":"Novo México","NY":"Nova York","NC":"Carolina do Norte","ND":"Dakota do Norte","OH":"Ohio","OK":"Oklahoma","OR":"Oregon","PA":"Pensilvânia","RI":"Rhode Island","SC":"Carolina do Sul","SD":"Dakota do Sul","TN":"Tennessee","TX":"Texas","UT":"Utah","VT":"Vermont","VA":"Virgínia","WA":"Washington","WV":"Virgínia Ocidental","WI":"Wisconsin","WY":"Wyoming","AS":"Samoa Americana","FM":"Estados Federados da Micronésia","GU":"Guam","MH":"Ilhas Marshall","MP":"Ilhas Marianas do Norte","PW":"Palau","PR":"Porto Rico","VI":"Ilhas Virgens Americanas"});
+function stateLabel(value) {
+  if (value === null || value === undefined || value === '') return plain(value);
+  const code = String(value).trim().toUpperCase();
+  return Object.hasOwn(stateNames, code) ? `${code} (${stateNames[code]})` : plain(value);
+}
+function declarationLabel(value) {
+  const original = plain(value);
+  const match = typeof value === 'string' && value.match(/^[A-Z]+-\d+-([A-Z]{2})$/);
+  return match && Object.hasOwn(stateNames, match[1]) ? `${original} (${stateNames[match[1]]})` : original;
+}
+const isStateColumn = key => key === 'estado' || key === 'sigla_estado';
 const incidentTranslations = Object.freeze({"Biological":"Biológico","Coastal Storm":"Tempestade costeira","Dam/Levee Break":"Rompimento de barragem ou dique","Drought":"Seca","Earthquake":"Terremoto","Fire":"Incêndio","Fishing Losses":"Perdas na pesca","Flood":"Inundação","Freezing":"Congelamento","Hurricane":"Furacão","Mud/Landslide":"Deslizamento de lama ou terra","Other":"Outro","Severe Ice Storm":"Tempestade severa de gelo","Severe Storm":"Tempestade severa","Snowstorm":"Tempestade de neve","Straight-Line Winds":"Ventos em linha reta","Terrorist":"Terrorismo","Tornado":"Tornado","Tropical Depression":"Depressão tropical","Tropical Storm":"Tempestade tropical","Typhoon":"Tufão","Volcanic Eruption":"Erupção vulcânica","Winter Storm":"Tempestade de inverno"});
 const incidentPT = value => Object.hasOwn(incidentTranslations, value) ? incidentTranslations[value] : plain(value);
 // Identidade visual estável de cada tipo de incidente; nenhuma alteração no banco.
@@ -160,7 +174,10 @@ async function loadOptions() {
     const opt=document.createElement('option');opt.value=row.tipo;opt.textContent=incidentPT(row.tipo);incidentSelect.append(opt);
   });
   const stateSelect=$('#filter-state');
-  result.states.forEach(row=>{const opt=document.createElement('option');opt.value=row.id_estado;opt.textContent=row.sigla_estado;stateSelect.append(opt);});
+  result.states.forEach(row=>{const opt=document.createElement('option');opt.value=row.id_estado;opt.textContent=stateLabel(row.sigla_estado);stateSelect.append(opt);});
+  const updateStateTitle=()=>{stateSelect.title=stateSelect.selectedOptions[0]?.textContent || '';};
+  stateSelect.addEventListener('change',updateStateTitle);
+  updateStateTitle();
   if(result.range){$('#filter-from').placeholder='Ex.: 1953';$('#filter-to').placeholder=`Ex.: ${result.range.ano_max||2020}`;}
   state.optionsLoaded=true;
 }
@@ -177,7 +194,7 @@ async function loadDisasters() {
   $('#pagination-label').textContent=`Exibindo ${formatInt(start)}–${formatInt(end)} de ${formatInt(result.total)}`;
   $('#disasters-body').innerHTML = result.rows.map(row=>`<tr>
     <td class="table-strong">#${esc(row.numero_desastre)}</td>
-    <td><div class="table-strong table-ellipsis" title="${esc(translatedTitle(row.titulo))}">${esc(translatedTitle(row.titulo))}</div><div class="table-secondary">${esc(plain(row.codigo_declaracao_fema))}</div></td>
+    <td><div class="table-strong table-ellipsis" title="${esc(translatedTitle(row.titulo))}">${esc(translatedTitle(row.titulo))}</div><div class="table-secondary">${esc(declarationLabel(row.codigo_declaracao_fema))}</div></td>
     <td>${incidentBadge(row.tipo_incidente)}</td><td><span class="type-pill ${row.tipo_declaracao==='FM'?'pill-amber':row.tipo_declaracao==='EM'?'pill-green':''}">${esc(plain(row.tipo_declaracao))}</span></td>
     <td>${formatDate(row.data_inicio)}</td><td>${formatInt(row.localidades)}</td><td><button type="button" class="detail-trigger" data-number="${esc(row.numero_desastre)}">Detalhes ↗</button></td>
     </tr>`).join('') || '<tr><td colspan="7" class="empty-cell">Nenhum desastre encontrado. Ajuste os filtros e tente novamente.</td></tr>';
@@ -189,7 +206,7 @@ async function openDetail(number) {
   try {
     const { disaster:d, locations }=await getJson(`/api/disasters/${encodeURIComponent(number)}`);
     $('#modal-title').textContent=`Desastre #${d.numero_desastre}`;
-    const fields=[['TÍTULO',translatedTitle(d.titulo)],['TIPO DE INCIDENTE',incidentPT(d.tipo_incidente)],['TIPO DE DECLARAÇÃO',d.tipo_declaracao],['IDENTIFICADOR FEMA',d.codigo_declaracao_fema],['DATA DE INÍCIO',formatDate(d.data_inicio)],['DATA DE FIM',formatDate(d.data_fim)]];
+    const fields=[['TÍTULO',translatedTitle(d.titulo)],['TIPO DE INCIDENTE',incidentPT(d.tipo_incidente)],['TIPO DE DECLARAÇÃO',d.tipo_declaracao],['IDENTIFICADOR FEMA',declarationLabel(d.codigo_declaracao_fema)],['DATA DE INÍCIO',formatDate(d.data_inicio)],['DATA DE FIM',formatDate(d.data_fim)]];
     const bool=v=>`<span class="bool-chip ${v===true?'yes':''}">${v===true?'SIM':v===false?'NÃO':'—'}</span>`;
     $('#modal-content').innerHTML=`<div class="modal-summary">${fields.map(([name,value])=>`<div class="modal-data"><small>${name}</small><strong>${esc(plain(value))}</strong></div>`).join('')}</div><div class="modal-section-head"><h3>Localizações relacionadas</h3><small>Exibindo até 40 das ${formatInt(d.localidades)} áreas</small></div><div class="table-wrap"><table><thead><tr><th>CÓDIGO</th><th>LOCALIZAÇÃO</th><th>HM</th><th>PA</th><th>IA</th><th>IH</th></tr></thead><tbody>${locations.map(l=>`<tr><td>${esc(l.codigo_lugar)}</td><td>${esc(plain(l.area))}</td><td>${bool(l.declaracao_hm)}</td><td>${bool(l.declaracao_pa)}</td><td>${bool(l.declaracao_ia)}</td><td>${bool(l.declaracao_ih)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty-cell">Nenhuma área cadastrada.</td></tr>'}</tbody></table></div>`;
   } catch(e) { $('#modal-content').textContent=e.message; }
@@ -207,6 +224,7 @@ const reportMeta={
 const monthNames=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const declarationNames={DR:'DR — Grande desastre',EM:'EM — Emergência',FM:'FM — Incêndio'};
 function reportValue(key,value){
+  if(isStateColumn(key)) return stateLabel(value);
   if(key==='mes') return monthNames[Number(value)-1] || plain(value);
   if(key==='tipo_declaracao') return Object.hasOwn(declarationNames,value)?declarationNames[value]:plain(value);
   if(key==='tipo')return incidentPT(value);
@@ -232,10 +250,10 @@ async function loadReport(type) {
   $('#report-sql').textContent=result.sql;$('#copy-report-sql').disabled=false;$('#export-report').disabled=false;
   setConnected();state.reportRows=result.rows;state.reportLoaded=true;
   const rows=result.rows;const max=Math.max(...rows.map(r=>Number(r[meta.metric]||0)),1);
-  $('#report-visual').innerHTML=rows.map(row=>`<div class="report-vis-row"><label title="${esc(reportValue(meta.label,row[meta.label]))}">${esc(reportValue(meta.label,row[meta.label]))}</label><div class="report-vis-track"><div class="report-vis-fill${meta.label==='tipo'?' incident-fill':''}" style="${meta.label==='tipo'?incidentStyle(row[meta.label]):''}width:${Math.max(0,Math.min(100,(Number(row[meta.metric]||0)/max*100))).toFixed(2)}%"></div></div><b>${formatInt(row[meta.metric])}</b></div>`).join('') || '<div class="placeholder">Sem resultados para este relatório.</div>';
+  $('#report-visual').innerHTML=rows.map(row=>`<div class="report-vis-row${isStateColumn(meta.label)?' report-vis-state':''}"><label title="${esc(reportValue(meta.label,row[meta.label]))}">${esc(reportValue(meta.label,row[meta.label]))}</label><div class="report-vis-track"><div class="report-vis-fill${meta.label==='tipo'?' incident-fill':''}" style="${meta.label==='tipo'?incidentStyle(row[meta.label]):''}width:${Math.max(0,Math.min(100,(Number(row[meta.metric]||0)/max*100))).toFixed(2)}%"></div></div><b>${formatInt(row[meta.metric])}</b></div>`).join('') || '<div class="placeholder">Sem resultados para este relatório.</div>';
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) $('#report-visual').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:320,easing:'ease-out'});
   $('#report-thead').innerHTML=`<tr>${meta.columns.map(([key,title])=>`<th>${title}</th>`).join('')}</tr>`;
-  $('#report-tbody').innerHTML=rows.map(row=>`<tr>${meta.columns.map(([key])=>`<td>${key==='tipo'?incidentBadge(row[key]):key==='mes'||key==='tipo_declaracao'?esc(reportValue(key,row[key])):key===meta.metric||typeof row[key]==='number'?formatInt(row[key]):esc(plain(row[key]))}</td>`).join('')}</tr>`).join('') || '<tr><td class="empty-cell">Sem dados.</td></tr>';
+  $('#report-tbody').innerHTML=rows.map(row=>`<tr>${meta.columns.map(([key])=>`<td>${key==='tipo'?incidentBadge(row[key]):key==='mes'||key==='tipo_declaracao'||isStateColumn(key)?esc(reportValue(key,row[key])):key===meta.metric||typeof row[key]==='number'?formatInt(row[key]):esc(plain(row[key]))}</td>`).join('')}</tr>`).join('') || '<tr><td class="empty-cell">Sem dados.</td></tr>';
 }
 function downloadCSV(filename,columns,rows) {
   if(!rows.length){alert('Não há registros para exportar nesta consulta.');return;}
@@ -303,6 +321,8 @@ function selectWork(id){
 }
 function workCell(key,value){
   if(value===null||value===undefined)return 'NULL';
+  if(isStateColumn(key))return esc(stateLabel(value));
+  if(key==='codigo_declaracao_fema')return esc(declarationLabel(value));
   if(key==='titulo'||key==='Titulo do desastre')return esc(translatedTitle(value));
   if(key==='tipo_incidente')return incidentBadge(value);
   if(key==='data_inicio'||key==='data_fim')return esc(formatDate(value));
@@ -354,7 +374,7 @@ function bindEvents() {
     else getJson('/api/health').then(setConnected).catch(showError);
   });
   $('#filter-form').addEventListener('submit',e=>{e.preventDefault();state.filterPage=1;loadDisasters().catch(showError);});
-  $('#clear-filters').addEventListener('click',()=>{$('#filter-form').reset();state.filterPage=1;loadDisasters().catch(showError);});
+  $('#clear-filters').addEventListener('click',()=>{$('#filter-form').reset();$('#filter-state').dispatchEvent(new Event('change'));state.filterPage=1;loadDisasters().catch(showError);});
   $('#prev-page').addEventListener('click',()=>{if(state.filterPage>1){state.filterPage--;loadDisasters().catch(showError);}});
   $('#next-page').addEventListener('click',()=>{if(state.filterPage<state.disasterPages){state.filterPage++;loadDisasters().catch(showError);}});
   $('#disasters-body').addEventListener('click',e=>{const btn=e.target.closest('[data-number]');if(btn)openDetail(btn.dataset.number);});
